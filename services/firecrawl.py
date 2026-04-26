@@ -54,12 +54,19 @@ def scrape_url(url, emit_event=None):
         fc = FirecrawlApp(api_key=api_key)
 
         emit("scrape", "progress", "FireCrawl is reading the webpage now... (this usually takes 1-3 seconds)")
-        result = fc.scrape_url(url, params={"formats": ["markdown"]})
+        result = fc.scrape(url, formats=["markdown"])
 
-        # Extract the content from the response
-        markdown = result.get("markdown", "")
-        metadata = result.get("metadata", {})
-        title = metadata.get("title", metadata.get("ogTitle", "Untitled Article"))
+        # firecrawl-py v4 returns a Pydantic Document — read via attributes
+        markdown = getattr(result, "markdown", "") or ""
+        metadata = getattr(result, "metadata", None)
+        title = "Untitled Article"
+        if metadata is not None:
+            title = (
+                getattr(metadata, "title", None)
+                or getattr(metadata, "og_title", None)
+                or getattr(metadata, "ogTitle", None)
+                or "Untitled Article"
+            )
 
         # Calculate word count
         word_count = len(markdown.split()) if markdown else 0

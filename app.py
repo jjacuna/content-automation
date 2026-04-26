@@ -225,6 +225,70 @@ def create_app():
 
         return jsonify({"success": True, "message": "Settings saved"})
 
+    @app.route("/api/test-connection/<service>", methods=["POST"])
+    @login_required
+    def api_test_connection(service):
+        """Validate an API key against a free read-only endpoint per provider."""
+        import requests as _rq
+
+        env_var = {
+            "openrouter": "OPENROUTER_API_KEY",
+            "firecrawl":  "FIRECRAWL_API_KEY",
+            "kie":        "KIE_API_KEY",
+            "getlate":    "GETLATE_API_KEY",
+        }.get(service)
+
+        if not env_var:
+            return jsonify({"success": False, "error": f"Unknown service: {service}"}), 400
+
+        api_key = os.getenv(env_var)
+        if not api_key:
+            return jsonify({"success": False, "error": "No API key set — save it first"}), 400
+
+        headers = {"Authorization": f"Bearer {api_key}"}
+        try:
+            if service == "openrouter":
+                r = _rq.get("https://openrouter.ai/api/v1/auth/key", headers=headers, timeout=10)
+                if r.status_code == 200:
+                    data = (r.json() or {}).get("data", {})
+                    remaining = data.get("limit_remaining")
+                    msg = f"Key valid — ${remaining:.2f} credit remaining" if isinstance(remaining, (int, float)) else "Key valid"
+                    return jsonify({"success": True, "message": msg})
+
+            elif service == "firecrawl":
+                r = _rq.get("https://api.firecrawl.dev/v1/team/credit-usage", headers=headers, timeout=10)
+                if r.status_code == 200 and (r.json() or {}).get("success"):
+                    data = r.json().get("data", {})
+                    remaining = data.get("remaining_credits")
+                    return jsonify({"success": True, "message": f"Key valid — {remaining} credits remaining"})
+
+            elif service == "kie":
+                r = _rq.get("https://api.kie.ai/api/v1/chat/credit", headers=headers, timeout=10)
+                body = r.json() if r.status_code == 200 else {}
+                if r.status_code == 200 and body.get("code") == 200:
+                    return jsonify({"success": True, "message": f"Key valid — {body.get('data')} credits remaining"})
+
+            elif service == "getlate":
+                r = _rq.get("https://getlate.dev/api/v1/accounts", headers=headers, timeout=10)
+                if r.status_code == 200:
+                    accounts = (r.json() or {}).get("accounts", [])
+                    return jsonify({"success": True, "message": f"Key valid — {len(accounts)} connected account(s)"})
+
+            # Anything that fell through: surface the upstream status + body snippet
+            snippet = (r.text or "")[:200]
+            if r.status_code in (401, 403):
+                err = "Invalid API key"
+            elif r.status_code == 429:
+                err = "Rate limited — try again in a moment"
+            else:
+                err = f"HTTP {r.status_code}: {snippet}"
+            return jsonify({"success": False, "error": err}), 200
+
+        except _rq.exceptions.Timeout:
+            return jsonify({"success": False, "error": f"{service} timed out — check your network"}), 200
+        except _rq.exceptions.RequestException as e:
+            return jsonify({"success": False, "error": f"Network error: {str(e)[:200]}"}), 200
+
     # -------------------------------------------------------------------
     # SSE STREAMING: The heart of the Automation X-ray
     # -------------------------------------------------------------------
@@ -492,6 +556,6 @@ def create_app():
 app = create_app()
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 5000))
+    port = int(os.getenv("PORT", 8080))
     print(f"\n  Content Automation Demo running at http://localhost:{port}\n")
     app.run(debug=True, port=port, threaded=True)

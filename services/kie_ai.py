@@ -19,7 +19,8 @@ KIE_BASE_URL = "https://api.kie.ai/api/v1"
 TASK_CREATE_URL = f"{KIE_BASE_URL}/jobs/createTask"
 TASK_STATUS_URL = f"{KIE_BASE_URL}/jobs/recordInfo"
 VIDEO_CREATE_URL = f"{KIE_BASE_URL}/veo/generate"
-VIDEO_STATUS_URL = f"{KIE_BASE_URL}/veo/get-1080p-video"
+VIDEO_STATUS_URL = f"{KIE_BASE_URL}/veo/record-info"
+VIDEO_1080P_URL = f"{KIE_BASE_URL}/veo/get-1080p-video"
 
 
 def _get_headers():
@@ -31,6 +32,39 @@ def _get_headers():
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json"
     }
+
+
+def _unwrap_kie_response(payload, stage, emit):
+    """
+    Kie.ai returns HTTP 200 even on errors, signalling failure via `code` and `msg`.
+    On success: {"code": 200, "msg": "success", "data": {...}}
+    On failure: {"code": 402, "msg": "Credits insufficient...", "data": null}
+
+    Returns the inner `data` dict on success; raises with a friendly message on failure.
+    """
+    if not isinstance(payload, dict):
+        raise Exception(f"Kie.ai returned an unexpected response: {payload!r}")
+
+    code = payload.get("code")
+    msg = payload.get("msg") or payload.get("message") or ""
+    data = payload.get("data")
+
+    # Success: code missing/200 AND data is a dict
+    if (code in (None, 200, "200")) and isinstance(data, dict):
+        return data
+
+    # Failure path — surface the real reason to the user
+    if code == 402 or "credit" in msg.lower() or "insufficient" in msg.lower():
+        friendly = "Your Kie.ai account is out of credits. Top up at https://kie.ai and try again."
+    elif code in (401, 403) or "unauthorized" in msg.lower() or "invalid" in msg.lower() and "key" in msg.lower():
+        friendly = "Kie.ai rejected the API key. Check it in Settings."
+    elif code == 429 or "rate" in msg.lower():
+        friendly = "Kie.ai rate limit hit — wait a moment and try again."
+    else:
+        friendly = f"Kie.ai error (code {code}): {msg or 'no details provided'}"
+
+    emit(stage, "error", friendly)
+    raise Exception(friendly)
 
 
 # ---------------------------------------------------------------------------
@@ -86,11 +120,10 @@ def generate_image(prompt, emit_event=None):
         create_response.raise_for_status()
         create_data = create_response.json()
 
-        # Kie.ai nests the taskId inside a "data" wrapper
-        data = create_data.get("data", create_data)
-        task_id = data.get("taskId") or data.get("task_id") or create_data.get("taskId")
+        data = _unwrap_kie_response(create_data, "image", emit)
+        task_id = data.get("taskId") or data.get("task_id")
         if not task_id:
-            raise Exception(f"No task_id in response: {create_data}")
+            raise Exception(f"Kie.ai accepted the request but returned no task_id: {data}")
 
         emit("image", "progress", f"Task created! ID: {task_id}. Now we wait and keep checking — this is called 'polling'. Watch below as we ask 'is it ready yet?' every 2 seconds.")
 
@@ -124,9 +157,8 @@ def generate_image(prompt, emit_event=None):
             status_response.raise_for_status()
             status_data = status_response.json()
 
-            # Kie.ai nests status under "data" wrapper
-            data = status_data.get("data", status_data)
-            state = (data.get("state") or status_data.get("state", "unknown")).lower()
+            data = _unwrap_kie_response(status_data, "image", emit)
+            state = (data.get("state") or "unknown").lower()
 
             # -- Emit polling events (the X-ray magic!) --
             emit("image", "polling",
@@ -223,11 +255,10 @@ def generate_video(prompt, emit_event=None):
         create_response.raise_for_status()
         create_data = create_response.json()
 
-        # Kie.ai nests the taskId inside a "data" wrapper
-        data = create_data.get("data", create_data)
-        task_id = data.get("taskId") or data.get("task_id") or create_data.get("taskId")
+        data = _unwrap_kie_response(create_data, "video", emit)
+        task_id = data.get("taskId") or data.get("task_id")
         if not task_id:
-            raise Exception(f"No task_id in response: {create_data}")
+            raise Exception(f"Kie.ai accepted the request but returned no task_id: {data}")
 
         emit("video", "progress", f"Video task created! ID: {task_id}. Polling every 20 seconds (notice this is slower than image polling — that's because video takes longer).")
 
@@ -262,8 +293,8 @@ def generate_video(prompt, emit_event=None):
             status_response.raise_for_status()
             status_data = status_response.json()
 
+            data = _unwrap_kie_response(status_data, "video", emit)
             # Veo uses data.successFlag: 0=generating, 1=success, 2/3=failed
-            data = status_data.get("data", status_data)
             success_flag = data.get("successFlag", 0)
             state = data.get("state", "unknown")
             if success_flag == 1:
