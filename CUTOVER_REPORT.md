@@ -82,3 +82,7 @@ Vercel production after `vercel deploy --prod --yes`:
 - Updated Next.js within the supported 15.5 line and refreshed transitive dependencies after the production dependency audit found high-severity advisories.
 - Fresh verification passed on Next.js 15.5.24: lint, typecheck, 17 Vitest tests, production build with 34 routes/pages, and a production dependency audit with zero reported vulnerabilities.
 - Local production smoke passed for `/`, `/api/health`, `/api/admin`, `/api/autopilot`, and `/api/content/generate`; generation returned 29 assets, 30 calendar days, and 8 approval items using local-file persistence.
+- Vercel preview `https://ninja-avatar-plprmgm74-neo-s-hackathon.vercel.app` reached `Ready` and authenticated smoke passed for health, admin, autopilot, and generation using `demo-memory` persistence.
+- The preview health response reported release `c1f17f46d488b05cb30d65272a16080353b70dc0`, exactly matching the clean local commit deployed by the CLI.
+- Public anonymous preview access redirects to Vercel SSO, so this URL is verified as an authenticated preview rather than a public production endpoint.
+- GitHub push remains blocked because `origin` belongs to `jjacuna/content-automation` while the available GitHub credential is `Neopotter555`; no fork or remote rewrite was performed.
