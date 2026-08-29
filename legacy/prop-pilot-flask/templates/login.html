@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Sign in — PropPilot OS{% endblock %}
+
+{% block unauthenticated %}
+<main class="login-screen">
+    <section class="login-panel">
+        <div class="brand login-brand">
+            <span class="brand-mark"><i data-lucide="building-2"></i></span>
+            <span>
+                <strong>PropPilot OS</strong>
+                <small>Property operations command</small>
+            </span>
+        </div>
+        <h1>Sign in</h1>
+        {% if error %}
+            <div class="flash error">{{ error }}</div>
+        {% endif %}
+        <form method="post" class="form-stack">
+            <label>
+                <span>Username or email</span>
+                <input name="username" autocomplete="username" required autofocus>
+            </label>
+            <label>
+                <span>Password</span>
+                <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button class="btn primary" type="submit">
+                <i data-lucide="log-in"></i>
+                Sign in
+            </button>
+        </form>
+        <div class="login-footnote">
+            Default local login: <strong>admin</strong> / <strong>admin</strong>. Change it with <code>ADMIN_USER</code> and <code>ADMIN_PASSWORD</code>.
+        </div>
+    </section>
+</main>
+{% endblock %}

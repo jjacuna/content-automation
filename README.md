@@ -1,258 +1,151 @@
-# Content Engine — Content Automation Demo
+# Content Engine OS
 
-A **teaching-first** content automation app that turns a URL or idea into a finished, multi-platform social media post (script + image + optional video + per-platform captions) in one click. Built for the Claude Workshop Part 2: "The Content Engine."
+Content Engine OS turns one source idea into a complete content automation system: digital twin profile, avatar prompts, consented voice workflow, video scene packs, channel-native content, research, growth recommendations, revenue map, approval queue, and a 30-day calendar.
 
-The killer feature is the **Automation X-ray**: a real-time pipeline visualization that shows every API call, every polling cycle, and every cost as content flows through the system. Students don't just *use* the automation — they *see* it.
+The active runtime is the Next.js app. The old Flask/Railway surfaces are quarantined under `legacy/prop-pilot-flask/` and `legacy/content-automation-flask/` and are not part of local development, tests, or deployment.
 
----
+## Stack
 
-## What it does
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- Supabase data and auth adapters
+- OpenAI Responses API upgrade adapter
+- Deterministic no-key content engine
+- Stripe Checkout and webhook route
+- Resend transactional email adapter
+- Vercel deployment config
 
-You paste a URL or type an idea, pick a platform, and the app:
-
-1. **SCRAPE** → FireCrawl pulls clean article text from the URL (skipped for raw ideas)
-2. **SCRIPT** → OpenRouter (Gemini 2.5 Flash by default) writes a platform-tuned post
-3. **IMAGE** → Gemini writes an image prompt → Kie.ai (Nano Banana Pro) renders the image
-4. **VIDEO** *(optional)* → Kie.ai (Veo 3.1) generates a vertical short
-5. **CAPTION** → Gemini rewrites the post for every other platform (Instagram, TikTok, LinkedIn, X, YouTube, Facebook)
-6. **PUBLISH** *(optional)* → GetLate.dev pushes to your connected social accounts
-
-Every step streams progress, errors, and dollar costs to the UI in real time via Server-Sent Events.
-
----
-
-## Tech stack
-
-| Layer | Choice | Why |
-|---|---|---|
-| Backend | Flask 3.x (Python) | Simplest possible web framework; SSE is native |
-| Database | SQLite (file-based) | Zero-config; one file in the repo |
-| Frontend | Jinja2 + Tailwind CSS (CDN) + Alpine.js (CDN) | No build step. Edit a template, refresh, done. |
-| Real-time | Server-Sent Events (SSE) | No Redis, no websockets — Flask streams natively |
-| LLM | OpenRouter → Gemini 2.5 Flash | One API key, swap to any model on OpenRouter |
-| Scraping | FireCrawl | Returns clean markdown from any URL |
-| Images/Video | Kie.ai (Nano Banana Pro / Veo 3.1) | Async polling pattern — great teaching example |
-| Publishing | GetLate.dev | Multi-platform social posting in one call |
-| Deployment | Railway + gunicorn | `Procfile` included |
-
-No build tooling. No `npm install`. No Docker required.
-
----
-
-## Prerequisites
-
-- **Python 3.9+**
-- API keys for the services you want to use (all four are optional — the app falls back to "demo mode" with placeholder content if a key is missing):
-  - [OpenRouter](https://openrouter.ai/keys) — required for any real LLM output
-  - [FireCrawl](https://www.firecrawl.dev/) — required for URL scraping
-  - [Kie.ai](https://kie.ai/) — required for real image and video generation
-  - [GetLate.dev](https://getlate.dev/) — required for publishing to social accounts
-
----
-
-## Quick start
+## Local Quick Start
 
 ```bash
-# 1. Clone
-git clone https://github.com/Neopotter555/content.git
-cd content
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. Configure environment
-cp .env.example .env
-# Edit .env and add at minimum: SECRET_KEY, OPENROUTER_API_KEY
-
-# 4. Run
-python3 app.py
+npm install
+cp .env.example .env.local
+npm run dev
 ```
 
-Open **http://localhost:8080** (or whichever `PORT` you set in `.env`).
+Open `http://localhost:3000/dashboard`.
 
-Default login: `admin` / `admin` (change `ADMIN_USER` / `ADMIN_PASS` in `.env`).
+Local mode works without third-party keys. With `CONTENT_ENGINE_DATA_MODE=auto`, localhost stores data in `.data/content-engine-os.json`. Vercel falls back to isolated `demo-memory` workspaces that do not write to the deployment filesystem. Set `AUTH_REQUIRED=true` to require login with `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD`, or configure Supabase Auth.
 
-> **Port 5000 conflict on macOS?** macOS Control Center / AirPlay Receiver squats port 5000. Set `PORT=5001` (or 8080) in `.env` or disable AirPlay Receiver in System Settings → General → AirDrop & Handoff.
+## Core Product Surface
 
----
+- Authentication with local signed-cookie fallback and Supabase SSR Auth support
+- Workspace management with team, settings, white-label domain, subscription, plan limits, and API access state
+- Content creation from idea, video notes, audio notes, transcript, blog draft, or URL
+- Route-owned workspace views: `/dashboard`, `/twin`, `/content`, `/calendar`, `/research`, `/growth`, `/revenue`, and `/approvals`
+- Digital Twin OS profile with memory model, knowledge sources, readiness score, and trust controls
+- AI Avatar Studio prompts for creator, sales, educator, support, community, and executive modes
+- Consented Voice Lab workflow with sample capture script, emotion controls, provider handoff notes, and quality checklist
+- Video Studio scene pack for short-form, teaching, sales, and support avatar videos
+- Role agents for sales, educator, customer success, and community management
+- Conversation simulations that test usefulness, escalation boundaries, and consent-sensitive answers
+- AI Research Engine for competitors, trends, keywords, audience pain, and opportunity gaps
+- AI Writer for long-form, short-form, social, email, lead magnet, CRM, sales, landing page, funnel, product, and course outputs
+- Autopilot Command Brief with score, next moves, risk radar, revenue lever, and channel mix
+- Independent streaming regeneration for content assets, calendar, research, growth, revenue ideas, and Twin OS
+- Approval workflow with persisted per-asset `draft`, `approved`, and `changes_requested` states
+- Analytics, growth recommendations, revenue ideas, usage events, outbox, billing, admin dashboard, white-label mode, and API key creation
 
-## Environment variables
+## API Routes
 
-All configured in `.env` (copy from `.env.example`):
-
-| Variable | Required? | Purpose |
-|---|---|---|
-| `SECRET_KEY` | **Yes** | Flask session signing key |
-| `ADMIN_USER` | No (default `admin`) | Login username |
-| `ADMIN_PASS` | No (default `admin`) | Login password |
-| `PORT` | No (default `8080`) | HTTP port |
-| `DATABASE_PATH` | No (default `content.db`) | SQLite file location |
-| `OPENROUTER_API_KEY` | For LLM | Script + caption + image-prompt generation |
-| `FIRECRAWL_API_KEY` | For URL input | Article scraping |
-| `KIE_API_KEY` | For media | Image and video generation |
-| `GETLATE_API_KEY` | For publishing | Multi-platform social posting |
-| `APP_URL` | No | Sent as `HTTP-Referer` to OpenRouter |
-
-You can also save API keys via the **Settings** page in the UI — they get persisted to SQLite *and* pushed into `os.environ` so services pick them up immediately.
-
----
-
-## How to use it
-
-### 1. Log in
-Visit `/login`, enter `admin` / `admin` (or whatever you set).
-
-### 2. Configure your keys
-Go to **Settings**. Paste each API key, hit **Save**, then **Test Connection** — the button hits a free read-only endpoint per provider and shows your remaining credits in a toast.
-
-### 3. Generate content
-Hit **Create**, paste a URL (or type a raw idea), pick a platform, optionally toggle **Include Video Generation**, and click **Generate Content**.
-
-Watch the **Automation X-ray** light up:
-- Pipeline icons (SCRAPE → SCRIPT → IMAGE → VIDEO → CAPTION) flip from grey → spinning → green ✓
-- The **Live Log** narrates every API call, every polling attempt, every cost in plain English
-- The **Total Cost** ticker accumulates dollar amounts as you go
-
-When it's done, click **View in Content Library** to see the rendered post.
-
-### 4. Publish (optional)
-Open any saved item and hit **Publish** to push it through GetLate.dev to your connected accounts. Connect accounts at https://getlate.dev/dashboard first.
-
----
-
-## Project structure
-
-```
-.
-├── app.py                  # Flask app — all routes, SSE streaming, auth
-├── models.py               # SQLite schema + CRUD for content/logs/settings
-├── pipeline.py             # The orchestrator — chains scrape → script → image → video → caption
-├── seed.py                 # Optional: seeds demo content into SQLite
-├── services/
-│   ├── openrouter.py       # LLM calls (script, image prompt, captions)
-│   ├── firecrawl.py        # URL → clean markdown
-│   ├── kie_ai.py           # Async image + video generation with polling
-│   └── getlate.py          # Multi-platform publishing
-├── templates/              # Jinja2 templates (Tailwind via CDN, Alpine.js via CDN)
-│   ├── base.html
-│   ├── login.html
-│   ├── dashboard.html
-│   ├── create.html         # The Generate page with the X-ray
-│   ├── content_detail.html
-│   ├── calendar.html
-│   └── settings.html
-├── static/css/             # Custom CSS (dark gold theme overrides)
-├── content.db              # SQLite database (gitignored)
-├── requirements.txt
-├── Procfile                # Railway deploy: gunicorn app:app
-├── .env.example
-└── CLAUDE.md               # Project conventions for AI assistants
+```text
+GET    /api/health
+GET    /api/workspace
+GET    /api/autopilot
+POST   /api/generate
+POST   /api/content/generate
+POST   /api/content/sections/[section]
+POST   /api/content/sections/[section]/stream
+POST   /api/brand
+PATCH  /api/settings
+PATCH  /api/approvals
+POST   /api/email
+POST   /api/email/send
+POST   /api/api-keys
+GET    /api/admin
+POST   /api/billing/checkout
+POST   /api/stripe/webhook
+POST   /api/auth/login
+POST   /api/auth/logout
 ```
 
----
+Every write route validates input with Zod and returns explicit operational states when external services are not configured.
 
-## API endpoints
+## Supabase Setup
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/` | Dashboard (recent content) |
-| `GET` | `/create` | The Generate page |
-| `GET` | `/content/<id>` | View a single piece of content |
-| `GET` | `/calendar` | Calendar view of scheduled / posted items |
-| `GET` | `/settings` | API key + model configuration |
-| `POST` | `/api/generate` | Kicks off the pipeline (returns content `id`) |
-| `GET` | `/api/stream/<id>` | **SSE stream** of pipeline events for that item |
-| `POST` | `/api/test-connection/<service>` | Validates a key (`openrouter`/`firecrawl`/`kie`/`getlate`) |
-| `POST` | `/api/settings` | Persist API keys + defaults |
-| `POST` | `/api/publish/<id>` | Send a finished item to GetLate.dev |
-| `POST` | `/api/regenerate-image/<id>` | Re-run only the image stage |
-| `GET` | `/api/content` | JSON list of all content |
-| `GET` | `/api/content/<id>` | JSON single item + full log history |
-| `DELETE` | `/api/content/<id>` | Delete an item |
-| `GET` | `/api/health` | Health check |
+Supabase is the hosted persistence path for public demos that need durable data. If these variables are absent on Vercel, the app stays bootable in `demo-memory` mode and resets demo workspaces when the serverless instance is recycled.
 
----
+1. Create a Supabase project.
+2. Run `supabase/schema.sql`.
+3. Run `supabase/seed.sql` for the demo workspace.
+4. Add these environment variables:
 
-## How the X-ray works
+```bash
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+# NEXT_PUBLIC_SUPABASE_ANON_KEY= also works for older projects.
+SUPABASE_SECRET_KEY=
+# SUPABASE_SERVICE_ROLE_KEY= also works for older projects.
+```
 
-The teaching magic lives in three coupled pieces:
+The server secret/service role key is used only in server routes. Do not expose it to the browser. Supabase Auth sessions use the SSR cookie client, and the first successful Supabase login creates or reuses a workspace membership.
 
-1. **`pipeline.py`** runs each stage and calls `emit_event(stage, kind, message)` at every interesting moment — start, progress, polling, success, error.
-2. **`/api/stream/<id>`** is a Flask Server-Sent Events endpoint. It subscribes to that pipeline's event queue and streams JSON over a long-lived HTTP response.
-3. **`templates/create.html`** opens an `EventSource` to that endpoint, updates the pipeline icons reactively (Alpine.js), and appends every event to the Live Log.
+## Integrations
 
-Result: as soon as `kie_ai.py` says "polling attempt #7 — Kie.ai says: waiting (14s so far)", the user sees that exact line scroll into the log. No refresh, no Redis, no WebSocket library.
+OpenAI is optional. Without `OPENAI_API_KEY`, the deterministic local engine generates complete campaigns and Digital Twin OS plans. With `OPENAI_API_KEY`, the OpenAI Responses adapter upgrades campaign copy while preserving the deterministic output contract.
 
-The Kie.ai polling stages are particularly educational — students literally watch the app ask "is it done yet?" every 2s (image) or 20s (video) until the async job finishes.
+Avatar and voice rendering providers are provider-ready rather than faked. The app generates consent scripts, scene prompts, avatar modes, simulations, and trust controls locally; real cloned audio or rendered avatar video should be connected through approved providers only when credentials and consent workflows are configured.
 
----
+Stripe is optional locally. Checkout returns `configuration_required` until `STRIPE_SECRET_KEY` and the relevant `STRIPE_PRICE_*` variables exist. When webhook events arrive, the workspace subscription record is updated and campaign generation is checked against the effective tier limit.
 
-## Cost expectations
+Resend is optional locally. Email requests queue to the local outbox until `RESEND_API_KEY` exists.
 
-Roughly per generation (depends on platform and inputs):
+## Commands
 
-| Stage | Service | Approx cost |
-|---|---|---|
-| Scrape | FireCrawl | $0.0015 / page |
-| Script | OpenRouter (Gemini 2.5 Flash) | ~$0.0002 |
-| Image prompt | OpenRouter (Gemini 2.5 Flash) | ~$0.0001 |
-| Image | Kie.ai (Nano Banana Pro) | ~$0.09 |
-| Video *(optional)* | Kie.ai (Veo 3.1 fast) | ~$0.19 |
-| Captions | OpenRouter (Gemini 2.5 Flash) | ~$0.0005 |
-| Publish | GetLate.dev | Per-plan billing |
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+npm run typecheck
+npm run test
+```
 
-**Total: ~$0.10 per post without video, ~$0.30 with video.** The Total Cost ticker in the UI shows the live tally.
+## Deployment
 
----
+Vercel is the canonical deployment path. Deploy the root project with:
 
-## Deploying to Railway
+```bash
+npm run build
+```
 
-1. Push the repo to GitHub.
-2. Create a new Railway project from the repo.
-3. Add the env vars from `.env.example` in Railway → Variables.
-4. Railway auto-detects `Procfile` and runs `gunicorn app:app --bind 0.0.0.0:$PORT`.
-5. Done. SQLite stays on Railway's ephemeral disk by default — for persistence, mount a volume at `DATABASE_PATH`.
+Set environment variables from `.env.example`. For a no-key public demo, keep `CONTENT_ENGINE_DATA_MODE=demo-memory` and leave Supabase, OpenAI, Stripe, and Resend blank. For durable hosted persistence, configure Supabase. Configure Stripe webhook delivery to:
 
----
+```text
+https://your-domain.com/api/stripe/webhook
+```
 
-## Troubleshooting
+There is no active Flask, Railway, Gunicorn, or static-drop deployment path in the root project.
 
-**"Address already in use" on port 5000 (macOS)** — AirPlay Receiver. Set `PORT=5001` in `.env` or turn off AirPlay in System Settings.
+## Important Files
 
-**`'NoneType' object has no attribute 'get'`** — usually means the upstream API returned an error envelope (e.g. Kie.ai's `code: 402, "Credits insufficient"`) and the parser couldn't unwrap it. The Live Log now shows the real reason. Top up the relevant provider.
-
-**Test Connection toast says "Connection failed"** — check the live log / browser console. The endpoint surfaces the upstream HTTP status and body snippet for any non-200 response.
-
-**Image stuck "polling..." for over 2 minutes** — Kie.ai jobs occasionally hang. The image timeout is 120s and video is 300s; after that, the pipeline raises and the X-ray flips to red. Check your Kie.ai dashboard for stuck tasks.
-
-**Video stage fails immediately with a credits message** — Veo costs ~$0.19 per generation; you need a positive Kie.ai balance. Top up at https://kie.ai.
-
----
-
-## Design system
-
-Dark gold premium theme — matches the sibling CRM Demo (Part 1).
-
-| Token | Value |
-|---|---|
-| Primary background | `#0B0B0D` |
-| Card background | `#17181C` |
-| Gold accent | `#C7A35A` |
-| Font | Inter (Google Fonts CDN) |
-
----
-
-## Contributing
-
-This is a teaching demo, so the bar for changes is: **does it make the automation easier to understand?** New features that obscure the X-ray work against the project's purpose.
-
-If you're submitting changes:
-- Keep the no-build-step rule (CDN-only frontend deps)
-- Match the dark-gold aesthetic
-- Every new pipeline stage must emit human-friendly progress / polling / cost events
-
----
-
-## License
-
-MIT.
+```text
+app/                         Next.js pages and API routes
+components/                  Client console and login UI
+lib/content-engine.ts        Deterministic campaign, twin, research, growth, revenue, calendar engine
+lib/section-generation.ts    Independent section refresh engine and streaming progress labels
+lib/autopilot.ts             Strategy score, risks, next moves, channel mix, and launch brief
+lib/data.ts                  Supabase, local file, and hosted demo-memory data adapter
+lib/openai.ts                OpenAI Responses campaign upgrade adapter
+lib/product.ts               Product identity constants
+lib/billing.ts               Stripe checkout adapter
+lib/email.ts                 Resend/local outbox adapter
+supabase/schema.sql          Production database schema and RLS policies
+supabase/seed.sql            Demo workspace seed
+tests/                       Vitest domain and API contract tests
+vercel.json                  Vercel deployment configuration
+ENGINEERING_LOOP.md          Self-engineering loop prompt for future agents
+CUTOVER_REPORT.md            Current cutover state and verification report
+legacy/                      Quarantined non-runtime history
+```

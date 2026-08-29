@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Vendors — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Vendor network</span>
+        <h1>Vendors</h1>
+    </div>
+</div>
+
+<section class="split-layout wide-left">
+    <div class="panel">
+        <div class="panel-head"><h2>Dispatch roster</h2></div>
+        <table class="data-table">
+            <thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>SLA</th><th>Rating</th><th>Insurance</th></tr></thead>
+            <tbody>
+                {% for vendor in vendors %}
+                <tr>
+                    <td>{{ vendor.name }}<small>{{ vendor.service_area }}</small></td>
+                    <td>{{ vendor.category|title }}</td>
+                    <td>{{ vendor.contact_name }}<small>{{ vendor.phone }}</small></td>
+                    <td>{{ vendor.sla_hours }}h</td>
+                    <td>{{ vendor.rating }}</td>
+                    <td>{{ vendor.insurance_expires|short_date }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6">No vendors yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <aside class="panel">
+        <div class="panel-head"><h2>Add vendor</h2></div>
+        <form method="post" class="form-grid">
+            <label><span>Name</span><input name="name" required></label>
+            <label>
+                <span>Category</span>
+                <select name="category" required>
+                    {% for category in ['plumbing', 'electrical', 'hvac', 'appliance', 'security', 'pest', 'general'] %}
+                    <option value="{{ category }}">{{ category|title }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label><span>Contact</span><input name="contact_name"></label>
+            <label><span>Email</span><input name="email" type="email"></label>
+            <label><span>Phone</span><input name="phone"></label>
+            <label><span>Service area</span><input name="service_area"></label>
+            <label><span>Rating</span><input name="rating" type="number" step="0.1" min="0" max="5" value="4.5"></label>
+            <label><span>SLA hours</span><input name="sla_hours" type="number" min="1" value="24"></label>
+            <label>
+                <span>Cost tier</span>
+                <select name="cost_tier">
+                    <option value="standard">Standard</option>
+                    <option value="budget">Budget</option>
+                    <option value="premium">Premium</option>
+                </select>
+            </label>
+            <label><span>Insurance expires</span><input name="insurance_expires" type="date"></label>
+            <button class="btn primary span-2" type="submit"><i data-lucide="plus"></i>Add vendor</button>
+        </form>
+    </aside>
+</section>
+{% endblock %}

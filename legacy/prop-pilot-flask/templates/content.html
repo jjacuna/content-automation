@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Content Engine — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Creator workflow automation</span>
+        <h1>Content Engine</h1>
+        <p class="subtle">NirvanaWorld, TheDigitalPLR, and StrayCat.Dog distribution from one source brief.</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn ghost" href="/download/project-files.zip"><i data-lucide="download"></i>Export code</a>
+    </div>
+</div>
+
+<section class="metric-grid compact">
+    <div class="metric">
+        <span>Campaigns</span>
+        <strong>{{ metrics.briefs }}</strong>
+        <small>Source briefs saved</small>
+    </div>
+    <div class="metric">
+        <span>Assets</span>
+        <strong>{{ metrics.assets }}</strong>
+        <small>Drafts generated</small>
+    </div>
+    <div class="metric">
+        <span>Approved</span>
+        <strong>{{ metrics.approved_assets }}</strong>
+        <small>Ready for publishing</small>
+    </div>
+    <div class="metric">
+        <span>Channels</span>
+        <strong>{{ metrics.channels or channels|length }}</strong>
+        <small>Repurposing targets</small>
+    </div>
+</section>
+
+<div class="split-layout wide-left">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Create content bundle</h2>
+            <span class="mini-chip">{{ channels|length }} outputs</span>
+        </div>
+        <form method="post" class="form-stack">
+            <div class="form-grid">
+                <label>
+                    <span>Source title</span>
+                    <input name="source_title" placeholder="Create once, repurpose everywhere">
+                </label>
+                <label>
+                    <span>Brand system</span>
+                    <select name="brand_family">
+                        <option>NirvanaWorld / TheDigitalPLR / StrayCat.Dog</option>
+                        <option>NirvanaWorld</option>
+                        <option>TheDigitalPLR</option>
+                        <option>StrayCat.Dog</option>
+                    </select>
+                </label>
+                <label>
+                    <span>Audience</span>
+                    <input name="audience" value="creators, founders, PLR buyers, and community builders">
+                </label>
+                <label>
+                    <span>Offer or CTA</span>
+                    <input name="offer" value="download the repurposing workflow kit">
+                </label>
+                <label>
+                    <span>Goal</span>
+                    <select name="goal">
+                        <option>capture leads and trigger CRM follow-up</option>
+                        <option>grow authority across social channels</option>
+                        <option>sell a digital product or PLR bundle</option>
+                        <option>nurture an existing audience</option>
+                    </select>
+                </label>
+                <label>
+                    <span>Tone</span>
+                    <select name="tone">
+                        <option>calm, practical, direct</option>
+                        <option>visionary and warm</option>
+                        <option>playful and punchy</option>
+                        <option>premium and editorial</option>
+                    </select>
+                </label>
+                <label class="span-2">
+                    <span>Source brief</span>
+                    <textarea name="source_text" rows="8" required placeholder="Paste the idea, voice note transcript, blog draft, offer notes, or campaign concept."></textarea>
+                </label>
+                <label class="span-2">
+                    <span>Source URL</span>
+                    <input name="source_url" placeholder="https://example.com/source-article">
+                </label>
+            </div>
+            <button class="btn primary" type="submit"><i data-lucide="sparkles"></i>Generate content bundle</button>
+        </form>
+    </section>
+
+    <aside>
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Output map</h2>
+            </div>
+            <div class="channel-grid">
+                {% for key, label in channels %}
+                <span class="mini-chip">{{ label }}</span>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Recent runs</h2>
+            </div>
+            <div class="stack-list">
+                {% for brief in briefs[:6] %}
+                <a class="row-link" href="/content/{{ brief.id }}">
+                    <span class="status-dot low"></span>
+                    <div>
+                        <strong>{{ brief.source_title }}</strong>
+                        <small>{{ brief.brand_family }} · {{ brief.asset_count or 0 }} assets</small>
+                    </div>
+                    <span class="badge {{ brief.status }}">{{ brief.status }}</span>
+                </a>
+                {% else %}
+                <div class="empty-line">No content bundles generated yet.</div>
+                {% endfor %}
+            </div>
+        </section>
+    </aside>
+</div>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>Content library</h2>
+        <span class="mini-chip">{{ briefs|length }} records</span>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Brief</th>
+                <th>Brand</th>
+                <th>Audience</th>
+                <th>Status</th>
+                <th class="text-right">Assets</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for brief in briefs %}
+            <tr>
+                <td><a href="/content/{{ brief.id }}">{{ brief.source_title }}</a><small>{{ brief.created_at|short_date }}</small></td>
+                <td>{{ brief.brand_family }}</td>
+                <td>{{ brief.audience }}</td>
+                <td><span class="badge {{ brief.status }}">{{ brief.status }}</span></td>
+                <td class="text-right">{{ brief.asset_count or 0 }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No content briefs yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

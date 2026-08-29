@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Documents — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Document vault</span>
+        <h1>Documents</h1>
+    </div>
+</div>
+
+<section class="split-layout wide-left">
+    <div class="panel">
+        <div class="panel-head"><h2>Vault</h2></div>
+        <table class="data-table">
+            <thead><tr><th>Document</th><th>Category</th><th>Linked record</th><th>Storage</th><th></th></tr></thead>
+            <tbody>
+                {% for document in documents %}
+                <tr>
+                    <td>{{ document.title }}<small>{{ document.file_name }}</small></td>
+                    <td>{{ document.category|title }}</td>
+                    <td>{{ document.property_name or document.tenant_name or document.contract_title or 'General' }}</td>
+                    <td>{{ document.storage_policy|title }}</td>
+                    <td><a class="icon-button" href="/documents/{{ document.id }}/download" aria-label="Download"><i data-lucide="download"></i></a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">No documents uploaded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <aside class="panel">
+        <div class="panel-head"><h2>Upload</h2></div>
+        <form method="post" enctype="multipart/form-data" class="form-grid">
+            <label class="span-2"><span>Title</span><input name="title" required></label>
+            <label>
+                <span>Category</span>
+                <select name="category" required>
+                    <option value="lease">Lease</option>
+                    <option value="invoice">Invoice</option>
+                    <option value="inspection">Inspection</option>
+                    <option value="insurance">Insurance</option>
+                    <option value="vendor">Vendor</option>
+                    <option value="other">Other</option>
+                </select>
+            </label>
+            <label>
+                <span>Property</span>
+                <select name="property_id">
+                    <option value="">None</option>
+                    {% for property in properties %}
+                    <option value="{{ property.id }}">{{ property.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                <span>Tenant</span>
+                <select name="tenant_id">
+                    <option value="">None</option>
+                    {% for tenant in tenants %}
+                    <option value="{{ tenant.id }}">{{ tenant.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                <span>Contract</span>
+                <select name="contract_id">
+                    <option value="">None</option>
+                    {% for contract in contracts %}
+                    <option value="{{ contract.id }}">{{ contract.title }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="span-2 file-input"><span>File</span><input name="document" type="file" required></label>
+            <button class="btn primary span-2" type="submit"><i data-lucide="upload"></i>Upload document</button>
+        </form>
+    </aside>
+</section>
+{% endblock %}

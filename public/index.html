@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Content Engine OS Runtime Tester</title>
+  <style>
+    :root {
+      --bg: #08090a;
+      --panel: #111317;
+      --panel-2: #171a20;
+      --line: #282d35;
+      --ink: #f7f3ea;
+      --muted: #a9b0b8;
+      --gold: #d7b56d;
+      --green: #7fe3a1;
+      --red: #ff9b8f;
+      --blue: #8cc8ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 32px 0;
+    }
+
+    header {
+      display: grid;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 56px);
+      line-height: 0.98;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    p {
+      color: var(--muted);
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    code {
+      color: var(--gold);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.95em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .card {
+      grid-column: span 12;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    .notice {
+      background: #10151a;
+      border-color: #263949;
+    }
+
+    @media (min-width: 900px) {
+      .span-4 { grid-column: span 4; }
+      .span-5 { grid-column: span 5; }
+      .span-7 { grid-column: span 7; }
+      .span-8 { grid-column: span 8; }
+      .span-6 { grid-column: span 6; }
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin: 14px 0 6px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      color: var(--ink);
+      background: #0b0d10;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 11px 12px;
+      font: inherit;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 142px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    textarea.config {
+      min-height: 300px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(215, 181, 109, 0.14);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button,
+    a.button {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--ink);
+      padding: 10px 13px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    button.primary,
+    a.primary {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #15110a;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex: 0 0 auto;
+    }
+
+    .ok .dot { background: var(--green); }
+    .bad .dot { background: var(--red); }
+    .ok { color: var(--green); }
+    .bad { color: var(--red); }
+
+    pre {
+      overflow: auto;
+      max-height: 480px;
+      background: #060708;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      color: #dfe6ef;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      margin: 0;
+    }
+
+    ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    li a {
+      color: var(--gold);
+      overflow-wrap: anywhere;
+    }
+
+    .fine-print {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .steps {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #0d1014;
+    }
+
+    .step strong {
+      display: block;
+      color: var(--blue);
+      margin-bottom: 5px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Content Engine OS Runtime Tester</h1>
+      <p>
+        Use this same-origin page from the running Next.js app to verify health, generation,
+        and navigation from one editable link system.
+      </p>
+    </header>
+
+    <section class="grid">
+      <div class="card notice span-12">
+        <h2>How to test</h2>
+        <div class="steps">
+          <div class="step">
+            <strong>Local full app</strong>
+            <p>Run <code>npm run dev -- --port 3003</code>, open <code>http://localhost:3003/index.html</code>, then run Health Check and Smoke Test.</p>
+          </div>
+          <div class="step">
+            <strong>Vercel production check</strong>
+            <p>Open <code>/index.html</code> on the deployed Vercel app, then run Health Check and Smoke Test against the same origin.</p>
+          </div>
+          <div class="step">
+            <strong>Important</strong>
+            <p>This page verifies a running Next.js deployment. The archived static-drop tester under <code>legacy/</code> is not an active deployment path.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card span-5">
+        <h2>One Link System</h2>
+        <label for="appUrl">App/API URL</label>
+        <input id="appUrl" type="url" spellcheck="false" placeholder="https://your-live-app.vercel.app">
+
+        <label for="workspaceId">Workspace ID</label>
+        <input id="workspaceId" spellcheck="false">
+
+        <div class="actions">
+          <a class="button primary" id="openApp" href="/" target="_blank" rel="noreferrer">Open App</a>
+          <button type="button" id="healthBtn">Health Check</button>
+          <button type="button" id="smokeBtn">Smoke Test</button>
+        </div>
+
+        <div class="status" id="status"><span class="dot"></span><span>Idle</span></div>
+
+        <h3 style="margin-top: 18px;">Generated links</h3>
+        <ul id="linkList"></ul>
+      </div>
+
+      <div class="card span-7">
+        <h2>Editable Link Config</h2>
+        <p class="fine-print">
+          This JSON is the single system for links and API paths. Paths can use <code>{workspaceId}</code>.
+          Click Apply Config after editing.
+        </p>
+        <label for="configEditor">Link and endpoint config</label>
+        <textarea id="configEditor" class="config" spellcheck="false"></textarea>
+        <div class="actions">
+          <button type="button" class="primary" id="applyConfigBtn">Apply Config</button>
+          <button type="button" id="resetConfigBtn">Reset Config</button>
+        </div>
+      </div>
+
+      <div class="card span-7">
+        <h2>Generate Campaign</h2>
+        <label for="source">Source idea</label>
+        <textarea id="source">NirvanaWorld, TheDigitalPLR, and StrayCat.Dog need one creator workflow where users create once and Content Engine OS repurposes the idea into blog, X, LinkedIn, Facebook, Instagram, TikTok, YouTube, newsletter, lead magnet, ebook chapter, CRM follow-up, and avatar video scripts.</textarea>
+        <label for="audience">Audience</label>
+        <input id="audience" value="creator operators and micro SaaS founders">
+        <label for="offer">Offer</label>
+        <input id="offer" value="Content Engine OS studio plan">
+        <div class="actions">
+          <button type="button" class="primary" id="generateBtn">Generate Content Pack</button>
+          <button type="button" id="clearBtn">Clear Output</button>
+        </div>
+      </div>
+
+      <div class="card span-5">
+        <h2>Summary</h2>
+        <pre id="summary">No test run yet.</pre>
+      </div>
+
+      <div class="card span-12">
+        <h2>Raw Output</h2>
+        <pre id="output">{}</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_CONFIG = {
+      appName: "Content Engine OS",
+      appUrl: "http://localhost:3003",
+      workspaceId: "demo-workspace",
+      links: [
+        { key: "home", label: "Main console", path: "/" },
+        { key: "login", label: "Login page", path: "/login" },
+        { key: "health", label: "Health JSON", path: "/api/health" },
+        { key: "admin", label: "Admin JSON", path: "/api/admin?workspaceId={workspaceId}" },
+        { key: "workspace", label: "Workspace JSON", path: "/api/workspace?workspaceId={workspaceId}" },
+        { key: "analytics", label: "Analytics JSON", path: "/api/analytics?workspaceId={workspaceId}" }
+      ],
+      endpoints: {
+        health: "/api/health",
+        generate: "/api/generate",
+        research: "/api/research",
+        analytics: "/api/analytics?workspaceId={workspaceId}"
+      }
+    };
+
+    const storageKey = "content-engine-netlify-test-config";
+    const appUrlEl = document.querySelector("#appUrl");
+    const workspaceIdEl = document.querySelector("#workspaceId");
+    const configEditorEl = document.querySelector("#configEditor");
+    const linkListEl = document.querySelector("#linkList");
+    const statusEl = document.querySelector("#status");
+    const outputEl = document.querySelector("#output");
+    const summaryEl = document.querySelector("#summary");
+    const sourceEl = document.querySelector("#source");
+    const audienceEl = document.querySelector("#audience");
+    const offerEl = document.querySelector("#offer");
+    const buttons = ["#healthBtn", "#smokeBtn", "#generateBtn", "#applyConfigBtn", "#resetConfigBtn"]
+      .map((selector) => document.querySelector(selector));
+
+    let config = loadConfig();
+
+    function clone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function withOriginDefault(baseConfig) {
+      const nextConfig = clone(baseConfig);
+      if (location.protocol.startsWith("http")) {
+        nextConfig.appUrl = location.origin;
+      }
+      return nextConfig;
+    }
+
+    function loadConfig() {
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored) {
+          return { ...withOriginDefault(DEFAULT_CONFIG), ...JSON.parse(stored) };
+        }
+      } catch {}
+      return withOriginDefault(DEFAULT_CONFIG);
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(config));
+      } catch {}
+    }
+
+    function cleanBase() {
+      return String(config.appUrl || "").trim().replace(/\/+$/, "");
+    }
+
+    function expandPath(path) {
+      return String(path || "").replaceAll("{workspaceId}", encodeURIComponent(config.workspaceId || "demo-workspace"));
+    }
+
+    function urlFor(path) {
+      const expanded = expandPath(path);
+      if (/^https?:\/\//i.test(expanded)) return expanded;
+      return cleanBase() + (expanded.startsWith("/") ? expanded : "/" + expanded);
+    }
+
+    function endpointUrl(key) {
+      const path = config.endpoints && config.endpoints[key];
+      if (!path) throw new Error("Missing endpoint config for " + key);
+      return urlFor(path);
+    }
+
+    function setStatus(kind, text) {
+      statusEl.className = "status " + (kind || "");
+      statusEl.querySelector("span:last-child").textContent = text;
+    }
+
+    function setBusy(isBusy) {
+      buttons.forEach((button) => { button.disabled = isBusy; });
+    }
+
+    function writeOutput(value) {
+      outputEl.textContent = JSON.stringify(value, null, 2);
+    }
+
+    function syncEditor() {
+      configEditorEl.value = JSON.stringify(config, null, 2);
+    }
+
+    function renderConfig() {
+      appUrlEl.value = config.appUrl || "";
+      workspaceIdEl.value = config.workspaceId || "";
+      document.querySelector("#openApp").href = urlFor("/");
+
+      linkListEl.innerHTML = "";
+      (config.links || []).forEach((link) => {
+        const item = document.createElement("li");
+        const anchor = document.createElement("a");
+        anchor.href = urlFor(link.path);
+        anchor.target = "_blank";
+        anchor.rel = "noreferrer";
+        anchor.textContent = link.label + " - " + anchor.href;
+        item.appendChild(anchor);
+        linkListEl.appendChild(item);
+      });
+
+      syncEditor();
+      saveConfig();
+    }
+
+    async function requestEndpoint(key, options) {
+      const response = await fetch(endpointUrl(key), {
+        ...options,
+        headers: {
+          "content-type": "application/json",
+          ...(options && options.headers ? options.headers : {})
+        }
+      });
+      const text = await response.text();
+      let body;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = text;
+      }
+      if (!response.ok) {
+        throw new Error(typeof body === "string" ? body : JSON.stringify(body));
+      }
+      return body;
+    }
+
+    function campaignPayload() {
+      return {
+        workspaceId: config.workspaceId || "demo-workspace",
+        sourceType: "idea",
+        source: sourceEl.value,
+        audience: audienceEl.value,
+        offer: offerEl.value
+      };
+    }
+
+    function explainApiFailure(error) {
+      return [
+        String(error),
+        "",
+        "Set App/API URL to a running Next.js deployment if you are not testing same-origin.",
+        "If App/API URL is on another domain, that backend must allow browser CORS for API tests.",
+        "The simplest full test is same-origin: open this page from the deployed app at /index.html."
+      ].join("\n");
+    }
+
+    async function healthCheck() {
+      setBusy(true);
+      setStatus("", "Checking health...");
+      try {
+        const health = await requestEndpoint("health");
+        setStatus("ok", "Healthy: " + (health.product || config.appName));
+        summaryEl.textContent = [
+          "Health check passed.",
+          "App/API URL: " + cleanBase(),
+          "Persistence: " + (health.persistence || "unknown"),
+          "Stack: " + (Array.isArray(health.stack) ? health.stack.join(", ") : "unknown")
+        ].join("\n");
+        writeOutput(health);
+      } catch (error) {
+        setStatus("bad", "Health check failed");
+        summaryEl.textContent = explainApiFailure(error);
+        writeOutput({ error: String(error), appUrl: cleanBase() });
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function generateCampaign() {
+      setBusy(true);
+      setStatus("", "Generating campaign...");
+      try {
+        const result = await requestEndpoint("generate", {
+          method: "POST",
+          body: JSON.stringify(campaignPayload())
+        });
+        const campaign = result.campaign || {};
+        const assets = Array.isArray(campaign.assets) ? campaign.assets : [];
+        const assetTypes = assets.map((asset) => asset.type);
+        const hasCrm = assetTypes.includes("crm_follow_up");
+        setStatus(hasCrm ? "ok" : "bad", hasCrm ? "Generated with CRM follow-up" : "Generated but CRM follow-up missing");
+        summaryEl.textContent = [
+          "Campaign: " + (campaign.campaignName || "unknown"),
+          "Assets: " + assets.length,
+          "Calendar days: " + (Array.isArray(campaign.calendar) ? campaign.calendar.length : 0),
+          "Approvals: " + (Array.isArray(campaign.approvals) ? campaign.approvals.length : 0),
+          "Research keywords: " + (campaign.research && Array.isArray(campaign.research.keywords) ? campaign.research.keywords.length : 0),
+          "CRM follow-up: " + (hasCrm ? "yes" : "no")
+        ].join("\n");
+        writeOutput(result);
+      } catch (error) {
+        setStatus("bad", "Generation failed");
+        summaryEl.textContent = explainApiFailure(error);
+        writeOutput({ error: String(error), payload: campaignPayload() });
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function smokeTest() {
+      setBusy(true);
+      setStatus("", "Running smoke test...");
+      try {
+        const health = await requestEndpoint("health");
+        const generated = await requestEndpoint("generate", {
+          method: "POST",
+          body: JSON.stringify(campaignPayload())
+        });
+        const research = await requestEndpoint("research", {
+          method: "POST",
+          body: JSON.stringify(campaignPayload())
+        });
+        const analytics = await requestEndpoint("analytics");
+        const assets = generated.campaign && Array.isArray(generated.campaign.assets) ? generated.campaign.assets : [];
+        const hasCrm = assets.some((asset) => asset.type === "crm_follow_up");
+        setStatus(hasCrm ? "ok" : "bad", hasCrm ? "Smoke test passed" : "Smoke test missing CRM follow-up");
+        summaryEl.textContent = [
+          "Health: " + Boolean(health.ok),
+          "Assets generated: " + assets.length,
+          "Calendar days: " + (generated.campaign && Array.isArray(generated.campaign.calendar) ? generated.campaign.calendar.length : 0),
+          "Research opportunities: " + (research.research && Array.isArray(research.research.opportunityGaps) ? research.research.opportunityGaps.length : 0),
+          "Usage events returned: " + (Array.isArray(analytics.usageEvents) ? analytics.usageEvents.length : 0),
+          "CRM follow-up: " + (hasCrm ? "yes" : "no")
+        ].join("\n");
+        writeOutput({ health, generated, research, analytics });
+      } catch (error) {
+        setStatus("bad", "Smoke test failed");
+        summaryEl.textContent = explainApiFailure(error);
+        writeOutput({ error: String(error), appUrl: cleanBase() });
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    appUrlEl.addEventListener("input", () => {
+      config.appUrl = appUrlEl.value;
+      renderConfig();
+    });
+
+    workspaceIdEl.addEventListener("input", () => {
+      config.workspaceId = workspaceIdEl.value;
+      renderConfig();
+    });
+
+    document.querySelector("#applyConfigBtn").addEventListener("click", () => {
+      try {
+        const nextConfig = JSON.parse(configEditorEl.value);
+        if (!Array.isArray(nextConfig.links)) throw new Error("Config must include a links array.");
+        if (!nextConfig.endpoints || typeof nextConfig.endpoints !== "object") throw new Error("Config must include endpoints.");
+        config = { ...withOriginDefault(DEFAULT_CONFIG), ...nextConfig };
+        renderConfig();
+        setStatus("ok", "Config applied");
+      } catch (error) {
+        setStatus("bad", "Config error");
+        summaryEl.textContent = String(error);
+      }
+    });
+
+    document.querySelector("#resetConfigBtn").addEventListener("click", () => {
+      config = withOriginDefault(DEFAULT_CONFIG);
+      renderConfig();
+      setStatus("", "Config reset");
+    });
+
+    document.querySelector("#healthBtn").addEventListener("click", healthCheck);
+    document.querySelector("#generateBtn").addEventListener("click", generateCampaign);
+    document.querySelector("#smokeBtn").addEventListener("click", smokeTest);
+    document.querySelector("#clearBtn").addEventListener("click", () => {
+      summaryEl.textContent = "No test run yet.";
+      outputEl.textContent = "{}";
+      setStatus("", "Idle");
+    });
+
+    renderConfig();
+  </script>
+</body>
+</html>
