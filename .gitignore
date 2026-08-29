@@ -23,6 +23,8 @@ test-results/
 .cache/
 .swc/
 .data/
+supabase/.temp/
+supabase/.branches/
 next-env.d.ts
 *.tsbuildinfo
 *.log

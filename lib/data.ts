@@ -17,6 +17,7 @@ import type {
   SubscriptionRecord,
   UsageEvent,
   WorkspaceSettings,
+  WorkspaceRole,
   WorkspaceState
 } from "@/lib/types";
 
@@ -365,6 +366,23 @@ export async function ensureSupabaseWorkspaceForUser(userId: string, email: stri
   if (insertMemberError) throw insertMemberError;
 
   return workspaceId;
+}
+
+export async function getSupabaseWorkspaceMembershipForUser(
+  userId: string,
+  email: string
+): Promise<{ workspaceId: string; role: WorkspaceRole }> {
+  const workspaceId = await ensureSupabaseWorkspaceForUser(userId, email);
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .single();
+
+  if (error) throw error;
+  return { workspaceId, role: data.role as WorkspaceRole };
 }
 
 async function readSupabaseState(workspaceId: string): Promise<WorkspaceState> {
@@ -890,4 +908,26 @@ export async function createApiKey(workspaceId: string, name: string): Promise<{
     await writeLocalState(state);
   }
   return { record, secret };
+}
+
+export async function hasProcessedStripeEvent(eventId: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  const { data, error } = await getSupabaseAdmin()
+    .from("processed_stripe_events")
+    .select("event_id")
+    .eq("event_id", eventId)
+    .maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function markStripeEventProcessed(eventId: string, eventType: string, livemode: boolean): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const { error } = await getSupabaseAdmin().from("processed_stripe_events").insert({
+    event_id: eventId,
+    event_type: eventType,
+    livemode,
+    processed_at: new Date().toISOString()
+  });
+  if (error && error.code !== "23505") throw error;
 }

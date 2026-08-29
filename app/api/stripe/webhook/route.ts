@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { planFromStripePriceId } from "@/lib/billing";
-import { recordUsage, saveSubscription } from "@/lib/data";
+import { hasProcessedStripeEvent, markStripeEventProcessed, recordUsage, saveSubscription } from "@/lib/data";
 import { plans } from "@/lib/plans";
 import type { PlanId, SubscriptionRecord } from "@/lib/types";
 
@@ -78,9 +78,16 @@ export async function POST(request: Request) {
 
   try {
     const event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+    if (await hasProcessedStripeEvent(event.id)) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
     const object = event.data.object as { metadata?: Record<string, string>; client_reference_id?: string };
-    const workspaceId = object.metadata?.workspaceId || object.metadata?.workspace_id || object.client_reference_id || "demo-workspace";
+    const workspaceId = object.metadata?.workspaceId || object.metadata?.workspace_id || object.client_reference_id;
     const plan = isPlanId(object.metadata?.plan) ? object.metadata.plan : undefined;
+
+    if (!workspaceId) {
+      return NextResponse.json({ received: false, error: "Missing workspace metadata" }, { status: 400 });
+    }
 
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
@@ -105,9 +112,11 @@ export async function POST(request: Request) {
       eventId: event.id,
       livemode: event.livemode
     });
+    await markStripeEventProcessed(event.id, event.type, event.livemode);
 
     return NextResponse.json({ received: true });
   } catch (error) {
-    return NextResponse.json({ received: false, error: error instanceof Error ? error.message : "Invalid webhook" }, { status: 400 });
+    console.error(JSON.stringify({ level: "error", event: "stripe.webhook.rejected", message: error instanceof Error ? error.message : "Invalid webhook" }));
+    return NextResponse.json({ received: false, error: "Invalid webhook" }, { status: 400 });
   }
 }

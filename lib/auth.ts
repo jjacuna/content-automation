@@ -1,16 +1,18 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { ensureSupabaseWorkspaceForUser } from "@/lib/data";
+import { getSupabaseWorkspaceMembershipForUser } from "@/lib/data";
 import { defaultLocalAdminEmail } from "@/lib/product";
+import { isPrivateBetaEmailAllowed, isProductionRuntime } from "@/lib/security";
 import { getSupabaseServerClient, isSupabaseAuthConfigured } from "@/lib/supabase";
+import type { WorkspaceRole } from "@/lib/types";
 
 const cookieName = "ceos_session";
 
 export interface SessionUser {
   id?: string;
   email: string;
-  role: "owner" | "member";
+  role: WorkspaceRole;
   workspaceId: string;
 }
 
@@ -43,16 +45,20 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   if (isSupabaseAuthConfigured()) {
     const supabase = await getSupabaseServerClient();
     const { data } = await supabase.auth.getUser();
-    if (data.user?.email) {
-      const workspaceId = await ensureSupabaseWorkspaceForUser(data.user.id, data.user.email);
+    if (data.user?.email && isPrivateBetaEmailAllowed(data.user.email)) {
+      const membership = await getSupabaseWorkspaceMembershipForUser(data.user.id, data.user.email);
       return {
         id: data.user.id,
         email: data.user.email,
-        role: "owner",
-        workspaceId
+        role: membership.role,
+        workspaceId: membership.workspaceId
       };
     }
+
+    return null;
   }
+
+  if (isProductionRuntime()) return null;
 
   const cookieStore = await cookies();
   return decodeSession(cookieStore.get(cookieName)?.value);
@@ -104,18 +110,20 @@ export async function authenticateUser(email: string, password: string): Promise
       password
     });
 
-    if (error || !data.user?.email) {
+    if (error || !data.user?.email || !isPrivateBetaEmailAllowed(data.user.email)) {
       return null;
     }
 
-    const workspaceId = await ensureSupabaseWorkspaceForUser(data.user.id, data.user.email);
+    const membership = await getSupabaseWorkspaceMembershipForUser(data.user.id, data.user.email);
     return {
       id: data.user.id,
       email: data.user.email,
-      role: "owner",
-      workspaceId
+      role: membership.role,
+      workspaceId: membership.workspaceId
     };
   }
+
+  if (isProductionRuntime()) return null;
 
   const localEmail = (process.env.LOCAL_ADMIN_EMAIL || defaultLocalAdminEmail).trim().toLowerCase();
   const localPassword = process.env.LOCAL_ADMIN_PASSWORD || "change-me-before-deploy";

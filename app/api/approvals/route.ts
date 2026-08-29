@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { updateApproval } from "@/lib/data";
 import { isResponse, jsonError, resolveRequestContext } from "@/lib/http";
 import { approvalSchema } from "@/lib/validation";
+import { approvalWriteRoles } from "@/lib/security";
 
 async function handleApprovalUpdate(request: Request) {
   const parsed = approvalSchema.safeParse(await request.json().catch(() => ({})));
@@ -9,7 +10,7 @@ async function handleApprovalUpdate(request: Request) {
     return jsonError("Invalid approval update", 422, parsed.error.flatten());
   }
 
-  const context = await resolveRequestContext(parsed.data.workspaceId);
+  const context = await resolveRequestContext(parsed.data.workspaceId, approvalWriteRoles);
   if (isResponse(context)) return context;
 
   const state = await updateApproval(context.workspaceId, parsed.data.approvalId, parsed.data.status, parsed.data.note);

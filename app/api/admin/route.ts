@@ -4,10 +4,11 @@ import { isResponse, resolveRequestContext } from "@/lib/http";
 import { isOpenAIEnabled } from "@/lib/openai";
 import { plans } from "@/lib/plans";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { isAuthRequired, ownerRoles } from "@/lib/security";
 
 export async function GET(request: Request) {
   const workspaceId = new URL(request.url).searchParams.get("workspaceId") || undefined;
-  const context = await resolveRequestContext(workspaceId);
+  const context = await resolveRequestContext(workspaceId, ownerRoles);
   if (isResponse(context)) return context;
 
   const state = await getWorkspaceState(context.workspaceId);
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
       workspaceName: state.workspaceName,
       plan: getEffectivePlan(state),
       subscription: state.subscription,
-      authRequired: process.env.AUTH_REQUIRED === "true",
+      authRequired: isAuthRequired(),
       persistence: getDataPersistenceMode(),
       supabase: isSupabaseConfigured() ? "configured" : "local",
       openai: isOpenAIEnabled() ? "configured" : "local",

@@ -26,7 +26,7 @@ npm run dev
 
 Open `http://localhost:3000/dashboard`.
 
-Local mode works without third-party keys. With `CONTENT_ENGINE_DATA_MODE=auto`, localhost stores data in `.data/content-engine-os.json`. Vercel falls back to isolated `demo-memory` workspaces that do not write to the deployment filesystem. Set `AUTH_REQUIRED=true` to require login with `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD`, or configure Supabase Auth.
+Local mode works without third-party keys. With `CONTENT_ENGINE_DATA_MODE=auto`, localhost stores data in `.data/content-engine-os.json`. Hosted previews can use isolated `demo-memory` workspaces. Vercel production fails closed until Supabase Auth, durable persistence, an HTTPS app URL, and the private-beta email allowlist are configured.
 
 ## Core Product Surface
 
@@ -51,6 +51,7 @@ Local mode works without third-party keys. With `CONTENT_ENGINE_DATA_MODE=auto`,
 
 ```text
 GET    /api/health
+GET    /api/ready
 GET    /api/workspace
 GET    /api/autopilot
 POST   /api/generate
@@ -74,12 +75,13 @@ Every write route validates input with Zod and returns explicit operational stat
 
 ## Supabase Setup
 
-Supabase is the hosted persistence path for public demos that need durable data. If these variables are absent on Vercel, the app stays bootable in `demo-memory` mode and resets demo workspaces when the serverless instance is recycled.
+Supabase is the durable persistence and authentication path for private beta and production. Preview deployments may still run in explicit demo-memory mode, but production requests return `503` until the readiness contract is complete.
 
 1. Create a Supabase project.
-2. Run `supabase/schema.sql`.
-3. Run `supabase/seed.sql` for the demo workspace.
-4. Add these environment variables:
+2. Authenticate and link the CLI: `npx supabase login` and `npx supabase link --project-ref <ref>`.
+3. Apply the tracked migrations with `npx supabase db push`.
+4. Create invited users in Supabase Auth; public sign-up should remain disabled during private beta.
+5. Add these environment variables:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=
@@ -87,6 +89,9 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 # NEXT_PUBLIC_SUPABASE_ANON_KEY= also works for older projects.
 SUPABASE_SECRET_KEY=
 # SUPABASE_SERVICE_ROLE_KEY= also works for older projects.
+AUTH_REQUIRED=true
+PRIVATE_BETA_EMAILS=founder@example.com,editor@example.com
+NEXT_PUBLIC_APP_URL=https://your-domain.com
 ```
 
 The server secret/service role key is used only in server routes. Do not expose it to the browser. Supabase Auth sessions use the SSR cookie client, and the first successful Supabase login creates or reuses a workspace membership.
@@ -110,6 +115,8 @@ npm run start
 npm run lint
 npm run typecheck
 npm run test
+npm run security:secrets
+npm run smoke
 ```
 
 ## Deployment
@@ -120,7 +127,7 @@ Vercel is the canonical deployment path. Deploy the root project with:
 npm run build
 ```
 
-Set environment variables from `.env.example`. For a no-key public demo, keep `CONTENT_ENGINE_DATA_MODE=demo-memory` and leave Supabase, OpenAI, Stripe, and Resend blank. For durable hosted persistence, configure Supabase. Configure Stripe webhook delivery to:
+Set environment variables from `.env.example`. Demo-memory is for previews only. Production requires Supabase, authentication, and `PRIVATE_BETA_EMAILS`; verify `/api/ready` before promotion. Configure Stripe webhook delivery to:
 
 ```text
 https://your-domain.com/api/stripe/webhook
@@ -142,7 +149,10 @@ lib/product.ts               Product identity constants
 lib/billing.ts               Stripe checkout adapter
 lib/email.ts                 Resend/local outbox adapter
 supabase/schema.sql          Production database schema and RLS policies
+supabase/migrations/         Repeatable production database migrations
 supabase/seed.sql            Demo workspace seed
+scripts/smoke-check.mjs      Local, preview, and production smoke contract
+docs/PRIVATE_BETA_RUNBOOK.md Private-beta launch, verification, and rollback procedure
 tests/                       Vitest domain and API contract tests
 vercel.json                  Vercel deployment configuration
 ENGINEERING_LOOP.md          Self-engineering loop prompt for future agents

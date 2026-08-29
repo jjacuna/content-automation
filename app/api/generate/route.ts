@@ -4,6 +4,7 @@ import { assertCampaignLimit, getWorkspaceState, saveCampaign } from "@/lib/data
 import { isResponse, jsonError, resolveRequestContext } from "@/lib/http";
 import { generateOpenAICampaign } from "@/lib/openai";
 import { generateInputSchema } from "@/lib/validation";
+import { contentWriteRoles } from "@/lib/security";
 
 export async function POST(request: Request) {
   const parsed = generateInputSchema.safeParse(await request.json().catch(() => ({})));
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
     return jsonError("Invalid generation input", 422, parsed.error.flatten());
   }
 
-  const context = await resolveRequestContext(parsed.data.workspaceId);
+  const context = await resolveRequestContext(parsed.data.workspaceId, contentWriteRoles);
   if (isResponse(context)) return context;
 
   const limit = await assertCampaignLimit(context.workspaceId);

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { defaultLocalAdminEmail, productName } from "@/lib/product";
+import { isProductionRuntime } from "@/lib/security";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await getCurrentUser();
@@ -31,7 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <input
                 name="email"
                 type="email"
-                defaultValue={defaultLocalAdminEmail}
+                defaultValue={isProductionRuntime() ? "" : defaultLocalAdminEmail}
                 className="h-11 w-full rounded-md border border-[var(--line)] bg-[#0d0f12] px-3 text-sm text-[var(--ink)]"
                 required
               />
@@ -41,7 +42,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <input
                 name="password"
                 type="password"
-                defaultValue="change-me-before-deploy"
                 className="h-11 w-full rounded-md border border-[var(--line)] bg-[#0d0f12] px-3 text-sm text-[var(--ink)]"
                 required
               />

@@ -45,13 +45,13 @@ Move Content Engine OS from a strong public demo to a secure, durable, observabl
 ## Phase 1 — Durable Data, Authentication, and Tenant Isolation
 
 - [ ] Create separate Supabase projects or schemas for development/staging and production.
-- [ ] Apply `supabase/schema.sql` through a repeatable migration workflow.
+- [x] Apply the schema through a repeatable migration workflow under `supabase/migrations/`; verified against local Supabase Postgres.
 - [ ] Configure production Supabase URL, publishable key, and server secret in Vercel.
-- [ ] Set `AUTH_REQUIRED=true` in production and fail startup if production auth configuration is incomplete.
-- [ ] Remove production access through the default local email, password, and fallback session secret.
-- [ ] Require authentication for every private UI page and API route.
-- [ ] Ignore caller-supplied workspace IDs unless the authenticated user is a member of that workspace.
-- [ ] Add server-side role checks for owner, strategist, editor, designer, and viewer actions.
+- [x] Require authentication automatically in production and return `503` when production auth or persistence configuration is incomplete.
+- [x] Remove production access through the default local email, password, and fallback session secret.
+- [x] Require authentication for every private UI page and API route.
+- [x] Ignore caller-supplied workspace IDs for authenticated requests; the session membership is authoritative.
+- [x] Add server-side role checks for owner, strategist, editor, designer, and viewer actions.
 - [ ] Add tests proving one workspace cannot read or mutate another workspace.
 - [ ] Test Supabase RLS with authenticated user clients in addition to the service-role adapter.
 - [ ] Add workspace invitation, acceptance, removal, and role-change flows.
@@ -68,14 +68,14 @@ Move Content Engine OS from a strong public demo to a secure, durable, observabl
 
 - [ ] Add rate limits by IP, authenticated user, workspace, and operation cost.
 - [ ] Add generation quotas and concurrency limits to prevent AI-cost abuse.
-- [ ] Add request body limits to all write endpoints, including raw JSON routes.
-- [ ] Add production security headers: CSP, HSTS, frame protection, referrer policy, and permissions policy.
+- [x] Add a one-megabyte request body limit to API routes.
+- [x] Add production security headers: CSP, HSTS, frame protection, referrer policy, and permissions policy.
 - [ ] Add a consistent API error boundary that does not return provider or stack details.
 - [ ] Add structured security and audit events for login, settings, approvals, billing, API keys, and publishing.
 - [ ] Add API-key authentication to the routes intended for external customers.
 - [ ] Add API-key scopes, expiry, revocation, rotation, and `last_used_at` updates.
 - [ ] Add abuse and moderation checks for generated content and outbound email.
-- [ ] Add automated dependency, secret, and static security scanning in CI.
+- [x] Add automated dependency, credential-pattern, lint, type, test, build, and smoke checks in CI.
 
 ### Exit criteria
 
@@ -84,12 +84,12 @@ Move Content Engine OS from a strong public demo to a secure, durable, observabl
 
 ## Phase 3 — Verification, CI/CD, and Operations
 
-- [ ] Add CI jobs for `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build`.
+- [x] Add CI jobs for `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build`.
 - [ ] Add API integration tests for auth, workspace isolation, generation, approvals, billing, and email.
 - [ ] Add browser end-to-end coverage for sign-in → input → generation → approval → calendar.
 - [ ] Add staging deployment checks before production promotion.
-- [ ] Add a smoke script for `/`, `/api/health`, `/api/admin`, `/api/autopilot`, and `/api/content/generate`.
-- [ ] Make `/api/health` distinguish app liveness from dependency readiness.
+- [x] Add a smoke script for `/`, `/api/health`, `/api/ready`, `/api/admin`, `/api/autopilot`, and `/api/content/generate`.
+- [x] Keep `/api/health` as liveness and add `/api/ready` as the production dependency readiness gate.
 - [ ] Add error tracking and release correlation.
 - [ ] Add structured logs with request, user, workspace, release, latency, and integration identifiers.
 - [ ] Add uptime checks and alerts for the public app, health route, generation, Stripe webhook, and email delivery.

@@ -57,6 +57,8 @@ export type WorkspaceView = "dashboard" | "twin" | "content" | "calendar" | "res
 
 export type PlanId = "creator" | "studio" | "growth" | "enterprise";
 
+export type WorkspaceRole = "owner" | "strategist" | "editor" | "designer" | "viewer";
+
 export interface BrandDNA {
   voice: string;
   values: string[];
@@ -251,7 +253,7 @@ export interface Campaign {
 export interface TeamMember {
   id: string;
   name: string;
-  role: "owner" | "strategist" | "editor" | "designer" | "viewer";
+  role: WorkspaceRole;
   email: string;
 }
 

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getWorkspaceState } from "@/lib/data";
 import { isResponse, resolveRequestContext } from "@/lib/http";
+import { readRoles } from "@/lib/security";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const context = await resolveRequestContext(url.searchParams.get("workspaceId") || undefined);
+  const context = await resolveRequestContext(url.searchParams.get("workspaceId") || undefined, readRoles);
   if (isResponse(context)) return context;
 
   const state = await getWorkspaceState(context.workspaceId);

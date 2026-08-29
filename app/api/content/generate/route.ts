@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { generateCampaign } from "@/lib/content-engine";
 import { assertCampaignLimit, getWorkspaceState, saveCampaign } from "@/lib/data";
 import { isResponse, resolveRequestContext } from "@/lib/http";
+import { contentWriteRoles } from "@/lib/security";
 import { generateOpenAICampaign } from "@/lib/openai";
 import { generateInputSchema } from "@/lib/validation";
 
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const context = await resolveRequestContext(parsed.data.workspaceId);
+  const context = await resolveRequestContext(parsed.data.workspaceId, contentWriteRoles);
   if (isResponse(context)) return context;
 
   const input = { ...parsed.data, workspaceId: context.workspaceId };

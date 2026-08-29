@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createCheckoutSession } from "@/lib/billing";
 import { isResponse, resolveRequestContext } from "@/lib/http";
+import { ownerRoles } from "@/lib/security";
 import { plans } from "@/lib/plans";
 import type { PlanId } from "@/lib/types";
 
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
   }
 
-  const context = await resolveRequestContext(json.workspaceId);
+  const context = await resolveRequestContext(json.workspaceId, ownerRoles);
   if (isResponse(context)) return context;
 
   const result = await createCheckoutSession(plan, context.user?.email || json.email, context.workspaceId);

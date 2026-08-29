@@ -3,6 +3,7 @@ import { getWorkspaceState, saveCampaign } from "@/lib/data";
 import { isResponse, jsonError, resolveRequestContext } from "@/lib/http";
 import { isGenerationSection, regenerateCampaignSection } from "@/lib/section-generation";
 import type { Campaign } from "@/lib/types";
+import { contentWriteRoles } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const maxDuration = 10;
@@ -14,7 +15,7 @@ export async function POST(request: Request, context: { params: Promise<{ sectio
   }
 
   const body = (await request.json().catch(() => ({}))) as { workspaceId?: string; campaignId?: string; campaign?: Campaign };
-  const requestContext = await resolveRequestContext(body.workspaceId);
+  const requestContext = await resolveRequestContext(body.workspaceId, contentWriteRoles);
   if (isResponse(requestContext)) return requestContext;
 
   const state = await getWorkspaceState(requestContext.workspaceId);
