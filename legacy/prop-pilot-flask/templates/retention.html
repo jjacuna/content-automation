@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Retention — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Tenant retention engine</span>
+        <h1>Renewal risk</h1>
+    </div>
+    <form method="post">
+        <button class="btn primary" type="submit"><i data-lucide="radar"></i>Refresh scores</button>
+    </form>
+</div>
+
+<section class="panel">
+    <div class="panel-head"><h2>Recommended actions</h2></div>
+    <table class="data-table">
+        <thead><tr><th>Tenant</th><th>Severity</th><th>Score</th><th>Drivers</th><th>Action</th></tr></thead>
+        <tbody>
+            {% for alert in alerts %}
+            <tr>
+                <td><a href="/tenants/{{ alert.tenant_id }}">{{ alert.tenant_name }}</a><small>{{ alert.property_name }}{% if alert.unit_label %} · Unit {{ alert.unit_label }}{% endif %}</small></td>
+                <td><span class="badge {{ alert.severity }}">{{ alert.severity }}</span></td>
+                <td><span class="score-pill">{{ alert.score }}</span></td>
+                <td>
+                    {% for driver in alert.drivers %}
+                    <span class="mini-chip">{{ driver }}</span>
+                    {% endfor %}
+                </td>
+                <td>{{ alert.recommendation }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">Run the retention engine to create alerts.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>Tenant predictions</h2></div>
+    <table class="data-table">
+        <thead><tr><th>Tenant</th><th>Lease end</th><th>Renewal</th><th>Satisfaction</th><th>Risk</th></tr></thead>
+        <tbody>
+            {% for tenant in tenants %}
+            <tr>
+                <td><a href="/tenants/{{ tenant.id }}">{{ tenant.name }}</a><small>{{ tenant.property_name }}</small></td>
+                <td>{{ tenant.lease_end|short_date }}</td>
+                <td>{{ tenant.renewal_probability }}%</td>
+                <td>{{ tenant.satisfaction_score }}</td>
+                <td><span class="score-pill">{{ tenant.risk_score }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No tenants yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

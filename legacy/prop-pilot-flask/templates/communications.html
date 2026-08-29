@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Communications — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Tenant communication</span>
+        <h1>Messages</h1>
+    </div>
+</div>
+
+<section class="split-layout wide-left">
+    <div class="panel">
+        <div class="panel-head"><h2>Message log</h2></div>
+        <div class="stack-list">
+            {% for message in messages %}
+            <div class="message-row">
+                <div>
+                    <strong>{{ message.subject }}</strong>
+                    <small>{{ message.tenant_name or 'No tenant' }}{% if message.work_order_number %} · {{ message.work_order_number }}{% endif %} · {{ message.channel|title }} · {{ message.status|title }}</small>
+                </div>
+                <p>{{ message.body }}</p>
+            </div>
+            {% else %}
+            <div class="empty-line">No messages yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <aside class="panel">
+        <div class="panel-head"><h2>Send message</h2></div>
+        <form method="post" class="form-grid">
+            <label class="span-2">
+                <span>Tenant</span>
+                <select name="tenant_id" required>
+                    <option value="">Select tenant</option>
+                    {% for tenant in tenants %}
+                    <option value="{{ tenant.id }}">{{ tenant.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="span-2">
+                <span>Work order</span>
+                <select name="maintenance_request_id">
+                    <option value="">None</option>
+                    {% for item in requests %}
+                    <option value="{{ item.id }}">{{ item.work_order_number }} · {{ item.title }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                <span>Channel</span>
+                <select name="channel">
+                    <option value="email">Email</option>
+                    <option value="sms">SMS</option>
+                    <option value="portal">Portal</option>
+                </select>
+            </label>
+            <label>
+                <span>Status</span>
+                <select name="status">
+                    <option value="sent">Sent</option>
+                    <option value="queued">Queued</option>
+                    <option value="draft">Draft</option>
+                </select>
+            </label>
+            <label class="span-2"><span>Subject</span><input name="subject" required></label>
+            <label class="span-2"><span>Body</span><textarea name="body" rows="6" required></textarea></label>
+            <button class="btn primary span-2" type="submit"><i data-lucide="send"></i>Send message</button>
+        </form>
+    </aside>
+</section>
+{% endblock %}

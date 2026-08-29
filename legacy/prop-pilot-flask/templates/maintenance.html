@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Maintenance — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Maintenance AI</span>
+        <h1>Work orders</h1>
+    </div>
+</div>
+
+<section class="split-layout wide-left">
+    <div class="panel">
+        <div class="panel-head"><h2>Queue</h2></div>
+        <table class="data-table">
+            <thead><tr><th>Work order</th><th>Property</th><th>Category</th><th>Urgency</th><th>Vendor</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for item in requests %}
+                <tr>
+                    <td><a href="/maintenance/{{ item.id }}">{{ item.work_order_number }}</a><small>{{ item.title }}</small></td>
+                    <td>{{ item.property_name }}{% if item.unit_label %}<small>Unit {{ item.unit_label }}</small>{% endif %}</td>
+                    <td>{{ item.category|title }}</td>
+                    <td><span class="badge {{ item.urgency }}">{{ item.urgency }}</span></td>
+                    <td>{{ item.vendor_name or 'Unassigned' }}</td>
+                    <td>{{ item.status|title }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6">No work orders.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <aside class="panel">
+        <div class="panel-head"><h2>New issue</h2></div>
+        <form method="post" class="form-grid">
+            <label class="span-2">
+                <span>Tenant</span>
+                <select name="tenant_id">
+                    <option value="">No tenant</option>
+                    {% for tenant in tenants %}
+                    <option value="{{ tenant.id }}">{{ tenant.name }} · {{ tenant.property_name }}{% if tenant.unit_label %} {{ tenant.unit_label }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="span-2">
+                <span>Property</span>
+                <select name="property_id" required>
+                    <option value="">Select property</option>
+                    {% for property in properties %}
+                    <option value="{{ property.id }}">{{ property.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="span-2">
+                <span>Unit</span>
+                <select name="unit_id">
+                    <option value="">No unit</option>
+                    {% for unit in units %}
+                    <option value="{{ unit.id }}">{{ unit.property_name }} · {{ unit.unit_label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="span-2"><span>Title</span><input name="title" placeholder="Kitchen sink leak"></label>
+            <label class="span-2"><span>Description</span><textarea name="description" rows="5" required></textarea></label>
+            <button class="btn primary span-2" type="submit"><i data-lucide="sparkles"></i>Create AI work order</button>
+        </form>
+    </aside>
+</section>
+{% endblock %}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    {% block head %}{% endblock %}
+</head>
+<body x-data="{ sidebarOpen: false }">
+{% if current_user %}
+    <header class="mobile-topbar">
+        <button class="icon-button" @click="sidebarOpen = true" aria-label="Open menu">
+            <i data-lucide="menu"></i>
+        </button>
+        <strong>{{ app_name }}</strong>
+    </header>
+
+    <div class="sidebar-backdrop" :class="{ 'is-open': sidebarOpen }" @click="sidebarOpen = false"></div>
+    <div class="app-shell">
+        <aside class="sidebar" :class="{ 'is-open': sidebarOpen }">
+            <a href="/" class="brand">
+                <span class="brand-mark"><i data-lucide="building-2"></i></span>
+                <span>
+                    <strong>{{ app_name }}</strong>
+                    <small>{{ organization.name if organization else 'Operations' }}</small>
+                </span>
+            </a>
+            <nav class="nav-list">
+                <a href="/" class="nav-link {% if current_page == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+                <a href="/properties" class="nav-link {% if current_page == 'properties' %}active{% endif %}"><i data-lucide="building-2"></i><span>Properties</span></a>
+                <a href="/tenants" class="nav-link {% if current_page == 'tenants' %}active{% endif %}"><i data-lucide="users"></i><span>Tenants</span></a>
+                <a href="/maintenance" class="nav-link {% if current_page == 'maintenance' %}active{% endif %}"><i data-lucide="wrench"></i><span>Maintenance</span></a>
+                <a href="/vendors" class="nav-link {% if current_page == 'vendors' %}active{% endif %}"><i data-lucide="truck"></i><span>Vendors</span></a>
+                <a href="/finance" class="nav-link {% if current_page == 'finance' %}active{% endif %}"><i data-lucide="receipt"></i><span>Finance</span></a>
+                <a href="/contracts" class="nav-link {% if current_page == 'contracts' %}active{% endif %}"><i data-lucide="file-signature"></i><span>Contracts</span></a>
+                <a href="/documents" class="nav-link {% if current_page == 'documents' %}active{% endif %}"><i data-lucide="folder-archive"></i><span>Documents</span></a>
+                <a href="/communications" class="nav-link {% if current_page == 'communications' %}active{% endif %}"><i data-lucide="message-square-text"></i><span>Comms</span></a>
+                <a href="/content" class="nav-link {% if current_page == 'content' %}active{% endif %}"><i data-lucide="sparkles"></i><span>Content</span></a>
+                <a href="/retention" class="nav-link {% if current_page == 'retention' %}active{% endif %}"><i data-lucide="heart-handshake"></i><span>Retention</span></a>
+                <a href="/billing" class="nav-link {% if current_page == 'billing' %}active{% endif %}"><i data-lucide="credit-card"></i><span>Billing</span></a>
+                <a href="/settings" class="nav-link {% if current_page == 'settings' %}active{% endif %}"><i data-lucide="settings"></i><span>Settings</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="plan-pill">{{ organization.plan|replace('_', ' ')|title if organization else 'Starter' }}</div>
+                <a href="/logout" class="nav-link"><i data-lucide="log-out"></i><span>Logout</span></a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack">
+                        {% for category, message in messages %}
+                            <div class="flash {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+{% else %}
+    {% block unauthenticated %}{% endblock %}
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide) lucide.createIcons();
+});
+document.addEventListener('alpine:initialized', () => {
+    setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

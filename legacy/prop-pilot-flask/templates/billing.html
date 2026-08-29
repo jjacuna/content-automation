@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Billing — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Monetization</span>
+        <h1>Subscription and usage</h1>
+    </div>
+    <span class="badge {{ organization.subscription_status }}">{{ organization.subscription_status|title }}</span>
+</div>
+
+<section class="plan-grid">
+    {% for key, plan in plans.items() %}
+    <div class="plan-card {% if current_plan == key %}active{% endif %}">
+        <div>
+            <span class="eyebrow">{{ plan.unit_limit }} units</span>
+            <h2>{{ plan.name }}</h2>
+            <strong>{{ plan.price|currency }}<small>/mo</small></strong>
+        </div>
+        <ul>
+            {% for feature in plan.features %}
+            <li><i data-lucide="check"></i>{{ feature }}</li>
+            {% endfor %}
+            <li><i data-lucide="sparkles"></i>{{ plan.ai_triage_limit }} AI triages/mo</li>
+        </ul>
+        {% if current_plan == key %}
+            <button class="btn ghost" disabled><i data-lucide="check"></i>Current plan</button>
+        {% else %}
+            <button class="btn primary" data-plan="{{ key }}" onclick="startCheckout(this.dataset.plan)">
+                <i data-lucide="credit-card"></i>Choose plan
+            </button>
+        {% endif %}
+    </div>
+    {% endfor %}
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>Usage this month</h2></div>
+    <div class="usage-grid">
+        {% for event_type, total in usage.items() %}
+        <div class="usage-item">
+            <span>{{ event_type|replace('_', ' ')|title }}</span>
+            <strong>{{ total }}</strong>
+        </div>
+        {% else %}
+        <div class="empty-line">No usage recorded this month.</div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function startCheckout(plan) {
+    const response = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan })
+    });
+    const data = await response.json();
+    if (data.checkout_url) {
+        window.location.href = data.checkout_url;
+        return;
+    }
+    alert(data.error || 'Unable to start checkout');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ brief.source_title }} — Content Engine{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Content bundle</span>
+        <h1>{{ brief.source_title }}</h1>
+        <p class="subtle">{{ brief.brand_family }} · {{ brief.audience }}</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn ghost" href="/content"><i data-lucide="arrow-left"></i>Back</a>
+        <form method="post" action="/content/{{ brief.id }}/regenerate">
+            <button class="btn primary" type="submit"><i data-lucide="refresh-cw"></i>Regenerate</button>
+        </form>
+    </div>
+</div>
+
+<section class="metric-grid compact">
+    <div class="metric">
+        <span>Assets</span>
+        <strong>{{ brief.asset_count or assets|length }}</strong>
+        <small>Generated from one source</small>
+    </div>
+    <div class="metric">
+        <span>Approved</span>
+        <strong>{{ brief.approved_assets or 0 }}</strong>
+        <small>Ready for publishing</small>
+    </div>
+    <div class="metric">
+        <span>Goal</span>
+        <strong class="metric-word">{{ brief.goal }}</strong>
+        <small>Campaign intent</small>
+    </div>
+    <div class="metric">
+        <span>CTA</span>
+        <strong class="metric-word">{{ brief.offer }}</strong>
+        <small>Primary action</small>
+    </div>
+</section>
+
+<div class="split-layout wide-left">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Generated assets</h2>
+            <span class="mini-chip">{{ assets|length }} channels</span>
+        </div>
+        <div class="asset-grid">
+            {% for asset in assets %}
+            <article class="asset-card" id="asset-{{ asset.id }}">
+                <div class="asset-card-head">
+                    <div>
+                        <span class="eyebrow">{{ asset.metadata.channel_label or asset.channel|replace('_', ' ')|title }}</span>
+                        <h3>{{ asset.title }}</h3>
+                        <small>{{ asset.word_count }} words · {{ asset.status|title }}</small>
+                    </div>
+                    <div class="asset-actions">
+                        <button class="icon-button" type="button" data-copy-target="asset-body-{{ asset.id }}" aria-label="Copy asset">
+                            <i data-lucide="copy"></i>
+                        </button>
+                        <form method="post" action="/content/{{ brief.id }}/assets/{{ asset.id }}/status">
+                            <input type="hidden" name="status" value="{% if asset.status == 'approved' %}draft{% else %}approved{% endif %}">
+                            <button class="icon-button" type="submit" aria-label="{% if asset.status == 'approved' %}Move to draft{% else %}Approve asset{% endif %}">
+                                <i data-lucide="{% if asset.status == 'approved' %}rotate-ccw{% else %}check{% endif %}"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <pre id="asset-body-{{ asset.id }}" class="asset-body">{{ asset.body }}</pre>
+            </article>
+            {% else %}
+            <div class="empty-line">No generated assets for this brief.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <aside>
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Source brief</h2>
+            </div>
+            <div class="brief-summary">
+                <div>
+                    <span>Offer</span>
+                    <strong>{{ brief.offer }}</strong>
+                </div>
+                <div>
+                    <span>Tone</span>
+                    <strong>{{ brief.tone }}</strong>
+                </div>
+                {% if brief.source_url %}
+                <div>
+                    <span>Source URL</span>
+                    <a href="{{ brief.source_url }}" target="_blank" rel="noreferrer">{{ brief.source_url }}</a>
+                </div>
+                {% endif %}
+            </div>
+            <p class="body-copy">{{ brief.source_text }}</p>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Channel checklist</h2>
+            </div>
+            <div class="channel-list">
+                {% for key, label in channels %}
+                {% set asset = assets|selectattr('channel', 'equalto', key)|first %}
+                <a href="#asset-{{ asset.id if asset else '' }}" class="check-row">
+                    <i data-lucide="{% if asset and asset.status == 'approved' %}check-circle-2{% else %}circle{% endif %}"></i>
+                    <span>{{ label }}</span>
+                    <small>{{ asset.status|title if asset else 'Missing' }}</small>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('[data-copy-target]').forEach((button) => {
+    button.addEventListener('click', async () => {
+        const target = document.getElementById(button.dataset.copyTarget);
+        if (!target || !navigator.clipboard) return;
+        await navigator.clipboard.writeText(target.innerText);
+        button.classList.add('copied');
+        setTimeout(() => button.classList.remove('copied'), 900);
+    });
+});
+</script>
+{% endblock %}

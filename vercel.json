@@ -1,0 +1,11 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "env": {
+    "CONTENT_ENGINE_DATA_MODE": "demo-memory"
+  },
+  "regions": ["iad1"],
+  "crons": []
+}

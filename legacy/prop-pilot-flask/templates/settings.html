@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Workspace settings</span>
+        <h1>Company, brand, and policies</h1>
+    </div>
+    <a class="btn ghost" href="/download/project-files.zip"><i data-lucide="download"></i>Download source</a>
+</div>
+
+<section class="panel settings-panel">
+    <form method="post" class="form-grid settings-grid">
+        <label><span>Company name</span><input name="name" value="{{ organization.name }}" required></label>
+        <label><span>Billing email</span><input name="billing_email" type="email" value="{{ organization.billing_email or '' }}"></label>
+        <label><span>Brand name</span><input name="brand_name" value="{{ organization.brand_name }}" required></label>
+        <label><span>Brand color</span><input name="brand_color" type="color" value="{{ organization.brand_color }}"></label>
+        <label><span>White-label domain</span><input name="white_label_domain" value="{{ organization.white_label_domain or '' }}" placeholder="ops.yourdomain.com"></label>
+        <label><span>Default response SLA</span><input name="default_response_sla" type="number" min="1" value="{{ settings.default_response_sla }}"></label>
+        <label><span>Renewal notice days</span><input name="renewal_notice_days" type="number" min="1" value="{{ settings.renewal_notice_days }}"></label>
+        <label><span>Escalation email</span><input name="escalation_email" type="email" value="{{ settings.escalation_email }}"></label>
+        <button class="btn primary span-2" type="submit"><i data-lucide="save"></i>Save settings</button>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>Deployment configuration</h2></div>
+    <table class="data-table">
+        <thead><tr><th>Variable</th><th>Purpose</th></tr></thead>
+        <tbody>
+            <tr><td><code>SECRET_KEY</code></td><td>Flask session signing</td></tr>
+            <tr><td><code>DATABASE_PATH</code></td><td>SQLite database location</td></tr>
+            <tr><td><code>STRIPE_SECRET_KEY</code></td><td>Server-side Stripe API key</td></tr>
+            <tr><td><code>STRIPE_PRICE_OPERATIONS</code></td><td>Stripe recurring price for the Operations plan</td></tr>
+            <tr><td><code>STRIPE_WEBHOOK_SECRET</code></td><td>Stripe webhook signature verification</td></tr>
+            <tr><td><code>APP_BASE_URL</code></td><td>Public URL used for Checkout return URLs</td></tr>
+        </tbody>
+    </table>
+</section>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Executive Dashboard — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Executive dashboard</span>
+        <h1>Operating snapshot</h1>
+    </div>
+    <div class="header-actions">
+        <form method="post" action="/retention">
+            <button class="btn ghost" type="submit"><i data-lucide="radar"></i>Refresh risks</button>
+        </form>
+        <a class="btn primary" href="/maintenance"><i data-lucide="plus"></i>New work order</a>
+    </div>
+</div>
+
+<section class="metric-grid">
+    <div class="metric">
+        <span>Occupancy</span>
+        <strong>{{ metrics.occupancy }}%</strong>
+        <small>{{ metrics.occupied_units }} / {{ metrics.total_units }} units</small>
+    </div>
+    <div class="metric">
+        <span>Monthly revenue</span>
+        <strong>{{ metrics.monthly_revenue|currency }}</strong>
+        <small>{{ metrics.collected_month|currency }} collected this month</small>
+    </div>
+    <div class="metric">
+        <span>Maintenance</span>
+        <strong>{{ metrics.open_maintenance }}</strong>
+        <small>{{ metrics.urgent_maintenance }} urgent</small>
+    </div>
+    <div class="metric">
+        <span>Tenant satisfaction</span>
+        <strong>{{ metrics.tenant_satisfaction }}</strong>
+        <small>{{ metrics.high_risk_alerts }} high-risk alerts</small>
+    </div>
+</section>
+
+<div class="two-column">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Risk alerts</h2>
+            <a href="/retention">Open engine</a>
+        </div>
+        <div class="stack-list">
+            {% for alert in alerts %}
+            <a class="row-link" href="/tenants/{{ alert.tenant_id }}">
+                <span class="status-dot {{ alert.severity }}"></span>
+                <div>
+                    <strong>{{ alert.tenant_name }}</strong>
+                    <small>{{ alert.property_name }}{% if alert.unit_label %} · Unit {{ alert.unit_label }}{% endif %}</small>
+                </div>
+                <span class="score-pill">{{ alert.score }}</span>
+            </a>
+            {% else %}
+            <div class="empty-line">No open retention alerts.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Maintenance queue</h2>
+            <a href="/maintenance">View all</a>
+        </div>
+        <div class="stack-list">
+            {% for item in requests %}
+            <a class="row-link" href="/maintenance/{{ item.id }}">
+                <span class="badge {{ item.urgency }}">{{ item.urgency }}</span>
+                <div>
+                    <strong>{{ item.work_order_number }} · {{ item.title }}</strong>
+                    <small>{{ item.property_name }}{% if item.unit_label %} · Unit {{ item.unit_label }}{% endif %}</small>
+                </div>
+                <span>{{ item.status|title }}</span>
+            </a>
+            {% else %}
+            <div class="empty-line">No open work orders.</div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<div class="two-column">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Content engine</h2>
+            <a href="/content">Open studio</a>
+        </div>
+        <div class="usage-grid">
+            <div class="usage-item">
+                <span>Campaigns</span>
+                <strong>{{ content.briefs }}</strong>
+            </div>
+            <div class="usage-item">
+                <span>Assets</span>
+                <strong>{{ content.assets }}</strong>
+            </div>
+            <div class="usage-item">
+                <span>Approved</span>
+                <strong>{{ content.approved_assets }}</strong>
+            </div>
+            <div class="usage-item">
+                <span>Channels</span>
+                <strong>{{ content.channels }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Recent content runs</h2>
+            <a href="/content">Generate</a>
+        </div>
+        <div class="stack-list">
+            {% for brief in content_briefs %}
+            <a class="row-link" href="/content/{{ brief.id }}">
+                <span class="status-dot low"></span>
+                <div>
+                    <strong>{{ brief.source_title }}</strong>
+                    <small>{{ brief.brand_family }} · {{ brief.asset_count or 0 }} assets</small>
+                </div>
+                <span class="badge {{ brief.status }}">{{ brief.status }}</span>
+            </a>
+            {% else %}
+            <div class="empty-line">No content runs yet.</div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<div class="two-column">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Maintenance trends</h2>
+            <a href="/maintenance">Dispatch</a>
+        </div>
+        <div class="trend-bars">
+            {% for category in metrics.maintenance_categories %}
+            <div>
+                <span>{{ category.category|title }}</span>
+                <div><b style="width: {{ [category.total * 18, 100]|min }}%;"></b></div>
+                <strong>{{ category.total }}</strong>
+            </div>
+            {% else %}
+            <div class="empty-line">No maintenance trend data.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Invoices</h2>
+            <a href="/finance">Finance</a>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr><th>Invoice</th><th>Counterparty</th><th>Due</th><th class="text-right">Amount</th></tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                <tr>
+                    <td>{{ invoice.invoice_number }}</td>
+                    <td>{{ invoice.tenant_name or invoice.vendor_name or 'Internal' }}</td>
+                    <td>{{ invoice.due_date|short_date }}</td>
+                    <td class="text-right">{{ invoice.amount|currency }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4">No invoices recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

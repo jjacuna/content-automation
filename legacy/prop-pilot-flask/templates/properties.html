@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Properties — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Portfolio</span>
+        <h1>Properties</h1>
+    </div>
+</div>
+
+<section class="split-layout">
+    <div class="panel">
+        <div class="panel-head"><h2>Portfolio</h2></div>
+        <table class="data-table">
+            <thead>
+                <tr><th>Property</th><th>Manager</th><th>Units</th><th>Occupancy</th><th>Rent target</th></tr>
+            </thead>
+            <tbody>
+                {% for property in properties %}
+                <tr>
+                    <td><a href="/properties/{{ property.id }}">{{ property.name }}</a><small>{{ property.city }}, {{ property.state }}</small></td>
+                    <td>{{ property.manager_name or 'Unassigned' }}</td>
+                    <td>{{ property.unit_count or 0 }}</td>
+                    <td>{{ property.occupied_units or 0 }} occupied</td>
+                    <td>{{ property.market_rent|currency }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">No properties yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <aside class="panel">
+        <div class="panel-head"><h2>Add property</h2></div>
+        <form method="post" class="form-grid">
+            <label><span>Name</span><input name="name" required></label>
+            <label><span>Address</span><input name="address" required></label>
+            <label><span>City</span><input name="city" required></label>
+            <label><span>State</span><input name="state" required></label>
+            <label><span>Postal code</span><input name="postal_code" required></label>
+            <label>
+                <span>Asset type</span>
+                <select name="asset_type">
+                    <option value="multifamily">Multifamily</option>
+                    <option value="single-family">Single-family</option>
+                    <option value="mixed-use">Mixed-use</option>
+                    <option value="commercial">Commercial</option>
+                </select>
+            </label>
+            <label><span>Manager</span><input name="manager_name"></label>
+            <label><span>Market rent</span><input name="market_rent" type="number" step="0.01" min="0"></label>
+            <button class="btn primary span-2" type="submit"><i data-lucide="plus"></i>Add property</button>
+        </form>
+    </aside>
+</section>
+{% endblock %}
