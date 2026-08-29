@@ -82,7 +82,8 @@ Vercel production after `vercel deploy --prod --yes`:
 - Updated Next.js within the supported 15.5 line and refreshed transitive dependencies after the production dependency audit found high-severity advisories.
 - Fresh verification passed on Next.js 15.5.24: lint, typecheck, 17 Vitest tests, production build with 34 routes/pages, and a production dependency audit with zero reported vulnerabilities.
 - Local production smoke passed for `/`, `/api/health`, `/api/admin`, `/api/autopilot`, and `/api/content/generate`; generation returned 29 assets, 30 calendar days, and 8 approval items using local-file persistence.
-- Vercel preview `https://ninja-avatar-plprmgm74-neo-s-hackathon.vercel.app` reached `Ready` and authenticated smoke passed for health, admin, autopilot, and generation using `demo-memory` persistence.
-- The preview health response reported release `c1f17f46d488b05cb30d65272a16080353b70dc0`, exactly matching the clean local commit deployed by the CLI.
-- Public anonymous preview access redirects to Vercel SSO, so this URL is verified as an authenticated preview rather than a public production endpoint.
-- GitHub push remains blocked because `origin` belongs to `jjacuna/content-automation` while the available GitHub credential is `Neopotter555`; no fork or remote rewrite was performed.
+- Protected Vercel preview `https://ninja-avatar-cjflet8e6-neo-s-hackathon.vercel.app` reached `Ready`; authenticated health reported release `2888c43e3d7d90735f453fe17f16814c483a56bf` with `demo-memory` persistence.
+- Production deployment `dpl_qU914N2seFjNuzM1B89n2uJWZ1mp` reached `Ready` and was aliased to `https://ninja-avatar-ai.vercel.app`.
+- Anonymous production smoke passed for `/`, `/api/health`, `/api/admin`, `/api/autopilot`, and `/api/content/generate`; health reported release `2888c43e3d7d90735f453fe17f16814c483a56bf`, and generation returned 29 assets, 30 calendar days, and 8 approvals.
+- Upstream write access remains unavailable: GitHub reports `push: false` for `Neopotter555` on `jjacuna/content-automation`. A user-owned fork was created at `Neopotter555/content-automation`, and `chore/production-phase-0` was pushed there without rewriting `origin`.
+- Provider-side revocation of the four retired API keys still requires an authenticated OpenRouter, Firecrawl, KIE, and GetLate dashboard session. The local browser-control session had no connected browser, so no ambiguous or unrelated keys were revoked.

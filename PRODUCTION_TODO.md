@@ -32,7 +32,8 @@ Move Content Engine OS from a strong public demo to a secure, durable, observabl
 - [x] Review the current dirty cutover tree and preserve any unrelated user work.
 - [x] Reconcile the cutover with `origin/main` on `chore/production-phase-0` before committing.
 - [x] Commit the active Next.js runtime and the intentional deletion/quarantine of the Flask runtime (`569c855`).
-- [x] Confirm Vercel deploys from a clean commit, not an uncommitted CLI snapshot (`c1f17f4`; protected preview verified through Vercel CLI).
+- [x] Confirm Vercel deploys from a clean commit, not an uncommitted CLI snapshot (`2888c43`; protected preview and public production verified through Vercel CLI).
+- [x] Publish `chore/production-phase-0` to the user-owned `Neopotter555/content-automation` fork while upstream write access remains unavailable.
 - [x] Keep the historical `ninja-avatar-ai` Vercel project temporarily for URL continuity; make the final custom-domain decision during private-beta launch.
 
 ### Exit criteria
