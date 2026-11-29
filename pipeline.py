@@ -28,6 +28,7 @@ from services.firecrawl import scrape_url
 from services.openrouter import generate_script, generate_image_prompt, generate_captions
 from services.kie_ai import generate_image, generate_video, generate_video_with_reference
 from services.getlate import publish_post
+from services import publisher as zernio_publisher
 from services.r2_storage import upload_image as r2_upload_image, upload_video as r2_upload_video, is_configured as r2_is_configured
 
 
@@ -489,7 +490,8 @@ def stage_r2_upload(content_id, item, emit_event):
 # ---------------------------------------------------------------------------
 def stage_publish(content_id, emit_event):
     """
-    Publish content via GetLate.dev.
+    Publish content to social media.
+    Uses Zernio API when configured, otherwise falls back to GetLate.dev.
     This is NOT called by run_pipeline() — it's triggered separately
     via the /api/publish/<id> endpoint.
     """
@@ -502,33 +504,90 @@ def stage_publish(content_id, emit_event):
         return
 
     emit_event(stage, "started", "Publishing to social media...")
-    add_pipeline_log(content_id, stage, "started", "Calling GetLate.dev API")
-
     update_content_item(content_id, status="publishing")
 
     try:
-        result = publish_post(item, emit_event=emit_event)
+        # Use Zernio if configured, otherwise fall back to GetLate
+        if zernio_publisher.is_configured():
+            add_pipeline_log(content_id, stage, "started", "Publishing via Zernio API")
 
-        duration = round(time.time() - start, 1)
+            # Build captions dict from stored captions JSON
+            captions = {}
+            try:
+                captions = json.loads(item.get("captions") or "{}")
+            except (json.JSONDecodeError, TypeError):
+                pass
 
-        update_content_item(
-            content_id,
-            status="published",
-            published_at=datetime.now().isoformat()
-        )
+            # Fall back to script as caption if no per-platform captions
+            if not captions:
+                platform = item.get("platform", "instagram")
+                captions = {platform: item.get("script", "")}
 
-        detail = {
-            "duration": duration,
-            "post_id": result.get("post_id", ""),
-            "platforms": result.get("platforms_published", []),
-            "demo": result.get("demo", False)
-        }
+            # Prefer R2 URLs (permanent) over original API URLs
+            video_url = item.get("r2_video_url") or item.get("video_url") or ""
+            image_url = item.get("r2_image_url") or item.get("image_url") or ""
 
-        emit_event(stage, "complete",
-                   f"Published in {duration}s!",
-                   detail)
-        add_pipeline_log(content_id, stage, "complete",
-                         f"Published: {result.get('post_id', 'N/A')}", json.dumps(detail))
+            scheduled_time = item.get("scheduled_at") if item.get("scheduled_at") else None
+
+            results = zernio_publisher.publish_to_all(
+                video_url=video_url,
+                captions=captions,
+                scheduled_time=scheduled_time,
+                image_url=image_url,
+                emit_event=emit_event,
+            )
+
+            duration = round(time.time() - start, 1)
+            platforms_published = list(results.keys())
+            post_ids = list(results.values())
+
+            update_content_item(
+                content_id,
+                status="published",
+                published_at=datetime.now().isoformat()
+            )
+
+            detail = {
+                "duration": duration,
+                "post_id": post_ids[0] if post_ids else "",
+                "platforms": platforms_published,
+                "service": "zernio",
+                "demo": "demo" in results,
+            }
+
+            emit_event(stage, "complete",
+                       f"Published to {len(platforms_published)} platform(s) via Zernio in {duration}s!",
+                       detail)
+            add_pipeline_log(content_id, stage, "complete",
+                             f"Zernio: {', '.join(platforms_published)}", json.dumps(detail))
+
+        else:
+            # Fallback to GetLate.dev
+            add_pipeline_log(content_id, stage, "started", "Publishing via GetLate.dev API")
+
+            result = publish_post(item, emit_event=emit_event)
+
+            duration = round(time.time() - start, 1)
+
+            update_content_item(
+                content_id,
+                status="published",
+                published_at=datetime.now().isoformat()
+            )
+
+            detail = {
+                "duration": duration,
+                "post_id": result.get("post_id", ""),
+                "platforms": result.get("platforms_published", []),
+                "service": "getlate",
+                "demo": result.get("demo", False)
+            }
+
+            emit_event(stage, "complete",
+                       f"Published in {duration}s!",
+                       detail)
+            add_pipeline_log(content_id, stage, "complete",
+                             f"Published: {result.get('post_id', 'N/A')}", json.dumps(detail))
 
     except Exception as e:
         update_content_item(content_id, status="failed")

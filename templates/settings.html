@@ -288,6 +288,66 @@
         </div>
     </div>
 
+    <!-- Zernio -->
+    <div class="service-card">
+        <div class="service-header">
+            <div class="service-name">
+                <span style="font-size: 20px;">&#127760;</span>
+                Zernio
+            </div>
+            <div class="service-status"
+                 :class="services.zernio.connected ? 'connected' : 'disconnected'">
+                <template x-if="services.zernio.connected">
+                    <span class="flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        Connected
+                    </span>
+                </template>
+                <template x-if="!services.zernio.connected">
+                    <span class="flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" stroke-width="2"></circle>
+                        </svg>
+                        Not connected
+                    </span>
+                </template>
+            </div>
+        </div>
+        <p class="service-desc">Primary social media publisher. Supports TikTok, Instagram, YouTube, LinkedIn, Twitter, Threads, Facebook, and Pinterest. When configured, Zernio is used instead of GetLate.</p>
+
+        <div class="mb-4">
+            <label class="input-label">API Key</label>
+            <div class="input-group">
+                <input :type="services.zernio.showKey ? 'text' : 'password'"
+                       class="input" style="padding-right: 42px;"
+                       x-model="services.zernio.key"
+                       placeholder="Your Zernio API key">
+                <button class="input-toggle" @click="services.zernio.showKey = !services.zernio.showKey">
+                    <i x-show="!services.zernio.showKey" data-lucide="eye" class="w-4 h-4"></i>
+                    <i x-show="services.zernio.showKey" data-lucide="eye-off" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="input-label">Profile ID</label>
+            <div class="input-group">
+                <input type="text" class="input"
+                       x-model="services.zernio.profileId"
+                       placeholder="Found in your Zernio dashboard URL">
+            </div>
+        </div>
+
+        <div class="flex gap-2">
+            <button class="btn btn-primary btn-sm" @click="saveService('zernio')">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                Save
+            </button>
+        </div>
+    </div>
+
     <!-- Headshot -->
     <div class="service-card">
         <div class="service-header">
@@ -469,6 +529,12 @@ function settingsApp() {
                 testing: false,
                 accounts: []
             },
+            zernio: {
+                key: {{ (settings.get('zernio_api_key', '') if settings else '')|tojson }},
+                profileId: {{ (settings.get('zernio_profile_id', '') if settings else '')|tojson }},
+                connected: {{ 'true' if settings and settings.get('zernio_api_key') and settings.get('zernio_profile_id') else 'false' }},
+                showKey: false,
+            },
             r2: {
                 accountId: {{ (settings.get('r2_account_id', '') if settings else '')|tojson }},
                 accessKeyId: {{ (settings.get('r2_access_key_id', '') if settings else '')|tojson }},
@@ -499,6 +565,10 @@ function settingsApp() {
                     break;
                 case 'getlate':
                     payload.getlate_api_key = svc.key;
+                    break;
+                case 'zernio':
+                    payload.zernio_api_key = svc.key;
+                    payload.zernio_profile_id = svc.profileId;
                     break;
                 case 'r2':
                     payload.r2_account_id = svc.accountId;
